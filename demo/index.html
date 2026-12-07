@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Interactive demo · Differentiable Vocal Tract Dynamics</title>
+<meta name="description" content="Hear a recording, watch the tongue, lips and jaw our model predicts for it, read the gestural score, and hear the speech under a load on the articulators.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0f1318);--ink:light-dark(#151a21,#e6eaef);--ink2:light-dark(#4a535f,#a3adb9);--ink3:light-dark(#6b7480,#7d8794);
+  --line:light-dark(#dfe3e8,#262e38);--line2:light-dark(#eceff2,#1c232b);--soft:light-dark(#f3f6f9,#161c23);--panel:light-dark(#ffffff,#121820);
+  --blue:light-dark(#0b62a8,#5aa7ec);--ok:light-dark(#11906a,#3fc498);--warn:light-dark(#b4471a,#f08c4a);
+  --c-lips:light-dark(#c0508a,#e27fb2);--c-tt:light-dark(#d4621a,#f08c4a);--c-tb:light-dark(#b8402e,#ff7a66);--c-jaw:light-dark(#0b62a8,#5aa7ec);
+  --c-vel:light-dark(#7a5bc4,#a98bff);--c-glo:light-dark(#11906a,#3fc498);--c-pitch:light-dark(#5f6f7a,#9fb0ba);
+  --a-skin:light-dark(#f3e7de,#3a302b);--a-skin-edge:light-dark(#b79f8d,#8c7566);--a-air:light-dark(#ffffff,#0b1114);--a-bone:light-dark(#ece4d4,#cfc6b4);
+  --a-bone-edge:light-dark(#a39a87,#8d8573);--a-tongue:light-dark(#e59c94,#d98379);--a-tongue-edge:light-dark(#af625a,#f0a59c);--a-lip:light-dark(#dd978d,#cc7c73);
+  --a-soft:light-dark(#efcdc5,#a9827b);--a-soft-edge:light-dark(#b08177,#d6aaa2);--a-tooth:light-dark(#ffffff,#f2f2f2);--a-tooth-edge:light-dark(#8f8f8f,#9a9a9a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button,select{cursor:pointer}button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+a{color:var(--blue);text-underline-offset:3px}
+h1,h2{font-family:"Inter Tight",Inter,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.12;margin:0}
+h1{font-size:clamp(28px,3.6vw,40px);font-weight:700}
+h2{font-size:19px;font-weight:600}
+.mono{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.w{max-width:1320px;margin:0 auto;padding:0 max(16px,4vw)}
+nav.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.top .w{display:flex;gap:4px 18px;align-items:center;min-height:52px;flex-wrap:wrap}
+nav.top b{font:600 15px "Inter Tight",sans-serif;margin-right:auto}
+nav.top a{font-size:14px;color:var(--ink2);text-decoration:none;padding:6px 0}
+nav.top a:hover{color:var(--blue)}
+header{padding:clamp(22px,3vw,40px) 0 4px}
+.lead{font-size:17px;color:var(--ink2);max-width:70ch;margin:10px 0 0}
+.note{font-size:14px;color:var(--ink3);margin:6px 0 0}
+.bench{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);gap:20px clamp(22px,3vw,48px);padding:22px 0 10px;align-items:start}
+.stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--a-air);aspect-ratio:1.15;max-height:74vh;width:100%}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage .lbl{position:absolute;top:12px;left:14px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+.legend{position:absolute;left:14px;bottom:12px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--ink2);background:color-mix(in srgb,var(--a-air) 85%,transparent);padding:4px 8px;border-radius:8px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0;border:1.5px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.loadtag{position:absolute;top:10px;right:12px;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--ink);color:var(--bg)}
+.rack{display:grid;gap:18px;min-width:0}
+.card{border-top:1px solid var(--line);padding-top:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tabs{display:flex;gap:2px;background:var(--soft);padding:3px;border-radius:999px}
+.tabs button{font-size:13px;font-weight:500;padding:6px 14px;border:0;border-radius:999px;background:transparent;color:var(--ink2)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pick{position:relative;border:1px solid var(--line);border-radius:8px;padding:5px 10px;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink2)}
+.pick select{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.pick:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.say{font:500 clamp(22px,1.9vw,30px)/1.25 "Inter Tight",Inter,sans-serif;letter-spacing:-.015em;margin:14px 0 12px;min-height:1.3em;text-wrap:pretty}
+.say .w2.now{color:var(--blue)}.say .w2.done{color:var(--ink3)}
+.transport{display:flex;align-items:center;gap:12px}
+.play{width:44px;height:44px;flex:0 0 44px;border:0;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center}
+.play svg{width:18px;height:18px;fill:currentColor}
+.timeline{flex:1;min-width:0}.timeline input{display:block;width:100%;margin:0;accent-color:var(--blue)}
+.timing{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--ink2);margin-top:2px}
+#playcap:not(:empty){font-size:13px;color:var(--warn);padding-top:6px}
+.who{font-size:12px;color:var(--ink3);margin-top:8px}
+.switch{display:flex;align-items:center;gap:7px;font-size:13px;border:0;background:transparent;padding:4px 0;color:var(--ink2)}
+.track{width:28px;height:16px;position:relative;border-radius:9px;background:var(--ink3)}
+.track::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--bg)}
+.switch[aria-checked=true] .track{background:var(--ok)}.switch[aria-checked=true] .track::after{left:14px}.switch:disabled{opacity:.5}
+.switch:disabled .track{background:var(--ink3)}
+.shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0 10px}
+.tok{display:grid;justify-items:center;gap:4px;font-size:12px;color:var(--ink2);border:0;background:none;padding:0}
+.disc{display:grid;place-items:center;width:100%;max-width:56px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+.disc svg{width:32px;height:32px}
+.tok:hover .disc,.tok[aria-pressed=true] .disc{border-color:var(--blue)}
+.tok[aria-pressed=true] .disc{box-shadow:inset 0 0 0 1px var(--blue)}
+.tok[aria-pressed=true]{color:var(--ink)}
+.heard{font-size:14px;color:var(--ink2);line-height:1.5}.heard q{color:var(--ink)}
+.help{font-size:13px;color:var(--ink3);margin:8px 0 0}
+.score{border-top:1px solid var(--line);padding:18px 0 8px;margin-top:8px}
+.score .row{flex-wrap:wrap;align-items:baseline}
+.plan{font-size:13px;color:var(--ink2)}.plan b{color:var(--blue);font-weight:500;margin:0 4px}
+.scorebox{position:relative;overflow-x:auto;border-block:1px solid var(--line2);background:var(--panel);margin-top:12px}
+.scorebox canvas{display:block;min-width:560px;width:100%;height:300px;cursor:crosshair}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font:12px/1.4 ui-monospace,Menlo,monospace;padding:6px 8px;border-radius:6px;z-index:3;max-width:320px}
+.scorefoot{display:flex;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--ink2)}
+footer{border-top:1px solid var(--line);margin-top:26px;padding:16px 0 28px;color:var(--ink3);font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:860px){.bench{grid-template-columns:minmax(0,1fr)}.stage{aspect-ratio:1.05}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav class="top" aria-label="Pages"><div class="w">
+  <b>Differentiable Vocal Tract Dynamics</b>
+  <a href="../">Project page</a><a href="../#samples">Samples</a><a href="#gestural-score">Gestural score</a>
+</div></nav>
+
+<div class="w">
+<header>
+  <h1>Interactive demo</h1>
+  <p class="lead">Hear a recording and watch the tongue, lips and jaw that our model predicts for it. The gestural score below shows the timed gestures that drive them. Put a load on the articulators to hear the speech the model makes under that load, with the controller switched on or off.</p>
+  <p class="note">The clips were made with an earlier version of the model than the numbers in the paper.</p>
+</header>
+
+<main class="bench">
+  <div>
+    <div class="stage" id="stage">
+      <canvas id="xray" aria-label="Side view of the vocal tract: tongue, lips and jaw as the model predicts them"></canvas>
+      <div class="lbl">Side view · vocal tract</div>
+      <div class="loadtag" id="loadtag" hidden></div>
+      <div class="legend" aria-hidden="true"><span><i style="background:var(--c-tb)"></i>Tongue body</span><span><i style="background:var(--c-tt)"></i>Tongue tip</span><span><i style="background:var(--c-jaw)"></i>Jaw</span><span><i style="background:var(--c-lips)"></i>Lips</span></div>
+    </div>
+  </div>
+
+  <aside class="rack" aria-label="Playback and loads">
+    <section class="card" aria-label="Listen">
+      <div class="row">
+        <div class="tabs" role="group" aria-label="Recording type">
+          <button type="button" id="t-speech" aria-pressed="true">Speech</button>
+          <button type="button" id="t-song" aria-pressed="false">Singing</button>
+        </div>
+        <label class="pick"><span id="clip-no" aria-hidden="true">Sentence 1 of 8</span><span aria-hidden="true">▾</span><select id="clips" aria-label="Choose a recording"></select></label>
+      </div>
+      <p class="say" id="say"></p>
+      <div class="transport">
+        <button type="button" class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M7 4.5v15l13-7.5z"/></svg></button>
+        <div class="timeline"><input id="scrub" type="range" min="0" max="1" step=".01" value="0" aria-label="Playback position"><div class="timing"><span id="voicecap" aria-live="polite">Original recording</span><span class="mono" id="time"></span></div></div>
+      </div>
+      <div id="playcap" role="status"></div><div class="who" id="who"></div>
+    </section>
+    <section class="card" id="loadcard" aria-labelledby="load-heading">
+      <div class="row"><h2 id="load-heading">Load the articulators</h2>
+        <button type="button" class="switch" id="reflex" role="switch" aria-checked="true" disabled><span class="track"></span>Controller</button></div>
+      <div class="shelf" id="shelf" role="group" aria-label="Loads"></div>
+      <div class="heard" id="heard" aria-live="polite">Choose a load to hear our synthesized voice.</div>
+      <p class="help">Every load clip decodes the same packet. With the controller on, it moves the free articulators so the constrictions still reach their targets under the load; off, only the springs act. Choose the load again to go back to the recording.</p>
+    </section>
+  </aside>
+</main>
+
+<section class="score" id="gestural-score" aria-labelledby="score-title">
+  <div class="row"><h2 id="score-title">Gestural score</h2><div class="plan">Recording<b>→</b>gestures per organ<b>→</b>articulator motion<b>→</b>speech</div></div>
+  <div class="scorebox" id="scorebox"><canvas id="score" aria-label="Timed gestures per organ, with the articulator traces. Click or drag to seek."></canvas><div class="tip" id="tip" hidden></div></div>
+  <div class="scorefoot"><span id="scoremeta" class="mono"></span><span>Each box is one gesture: its organ, phone, onset, offset and degree (shading). Lines: lip opening, tongue tip height, tongue body height and jaw height. Under a load, the dashed line is the unloaded motion.</span></div>
+</section>
+</div>
+
+<footer><div class="w">Speech from LibriTTS-R and singing from VocalSet (both CC BY 4.0). The side view is a schematic drawing around six EMA sensor positions; the body model is fitted to MNGU0.</div></footer>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

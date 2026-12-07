@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Differentiable Vocal Tract Dynamics</title>
+<meta name="description" content="Speech as a sparse program of gestural commands, executed by differentiable vocal tract dynamics. A speech code at 91 bit/s.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE  a research project page: calm, exact, a reviewer reads it in two minutes
+   IDEA   a plate from a speech-science journal: one bold chart, the paper's own figures, the four factor colours
+   PICTURE word error against bit rate, every codec on one log axis, ours as the blue line far left
+   COLOUR white ground, ink, the paper's blue for ours, grey rivals; orange, pink, green for speaker, source, residual
+   TYPE   Inter Tight for titles, Inter for text
+   LAYOUT title and links across the top, chart full width with the key figures beside it; stacked on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1318);--ink:light-dark(#151a21,#e6eaef);--ink2:light-dark(#4a535f,#a3adb9);--line:light-dark(#dfe3e8,#262e38);--soft:light-dark(#f3f6f9,#161c23);--blue:light-dark(#0b62a8,#5aa7ec);--blue-s:light-dark(#e3eff9,#132639);--grey:light-dark(#9aa1aa,#69727d);--or:light-dark(#d4621a,#f08c4a);--pk:light-dark(#c0508a,#e27fb2);--gr:light-dark(#11906a,#3fc498)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-underline-offset:3px}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,4.4vw,48px);font-weight:700;text-wrap:balance;max-width:20em}
+h2{font-size:clamp(24px,2.6vw,32px);font-weight:700;margin-bottom:14px;text-wrap:balance}
+h3{font-size:19px;font-weight:600;margin-bottom:6px}
+p{margin:0 0 12px}
+.w{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+.band{padding-block:clamp(36px,5vw,72px)}
+.band.tint{background:var(--soft)}
+.lead{font-size:17px;color:var(--ink2);max-width:62ch}
+nav.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.top .w{display:flex;gap:4px 18px;align-items:center;min-height:52px;flex-wrap:wrap;overflow-x:auto}
+nav.top b{font:600 15px "Inter Tight",sans-serif;margin-right:auto;white-space:nowrap}
+nav.top a{font-size:14px;color:var(--ink2);text-decoration:none;white-space:nowrap;padding:6px 0}
+nav.top a:hover{color:var(--blue)}
+header{padding-top:clamp(28px,4vw,56px)}
+.venue{color:var(--ink2);font-size:15px;margin:14px 0 18px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px Inter,sans-serif;text-decoration:none;cursor:pointer}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn small{color:var(--ink2);font-size:12px}
+.btn:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:28px;margin-top:30px;align-items:stretch}
+.fig{position:relative;min-height:420px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{font:13px Inter,sans-serif;fill:var(--ink2);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.fig svg .ours{fill:var(--blue);font-weight:600}
+.kpis{display:grid;gap:14px;align-content:start}
+.kpi{border-left:3px solid var(--blue);padding:4px 0 4px 14px}
+.kpi .n{font:700 clamp(30px,3.4vw,40px)/1 "Inter Tight",sans-serif;letter-spacing:-.03em;white-space:nowrap}
+.kpi .n span{font-size:.5em;color:var(--ink2);font-weight:600;margin-left:3px}
+.kpi p{margin:6px 0 0;font-size:14px;color:var(--ink2);line-height:1.45}
+.kpi.e{border-color:var(--pk)}.kpi.r{border-color:var(--gr)}
+.cap{font-size:14px;color:var(--ink2);margin-top:10px;max-width:90ch}
+.tldr{margin-top:22px;font-size:18px;max-width:70ch}
+.abs{font-size:17px;max-width:72ch}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px)}
+.plate{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0 10px}
+.plate img{display:block;width:100%;height:auto}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:18px}
+.step{border-top:3px solid var(--blue);padding-top:10px}
+.step.s2{border-color:var(--or)}.step.s3{border-color:var(--pk)}.step.s4{border-color:var(--gr)}
+.step p{font-size:15px;color:var(--ink2);margin:0}
+.step b{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.chips button{flex:none;scroll-snap-align:start;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer;max-width:16em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.transcript{font-size:17px;margin:4px 0 16px;max-width:75ch}
+.transcript small{display:block;color:var(--ink2);font-size:13px}
+.lst{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.grp h3{font-size:16px;color:var(--ink2);font-weight:600;margin:0 0 8px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.row .play{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--bg);cursor:pointer;display:grid;place-items:center;color:var(--ink)}
+.row .play:disabled{opacity:.35;cursor:default}
+.row .play svg{width:14px;height:14px;fill:currentColor}
+.row.ours .play{border-color:var(--blue);color:var(--blue)}
+.row.playing .play{background:var(--blue);border-color:var(--blue);color:#fff}
+.row .nm{font-size:15px;line-height:1.3}
+.row.ours .nm{color:var(--blue);font-weight:600}
+.row .nm small{display:block;font-size:13px;color:var(--ink2);font-weight:400}
+.row .bar{grid-column:2/4;height:3px;background:var(--line);border-radius:2px;overflow:hidden;display:none}
+.row.playing .bar{display:block}
+.row .bar i{display:block;height:100%;width:0;background:var(--blue)}
+.row .rt{font:500 14px Inter,sans-serif;color:var(--ink2);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.note{border:1px dashed var(--line);border-radius:12px;padding:14px 16px;color:var(--ink2);font-size:15px;background:var(--bg)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{font-weight:600;color:var(--ink2);font-size:13px;border-bottom:1.5px solid var(--ink)}
+tr.o td{color:var(--blue);font-weight:600}
+tr.o.st td{font-weight:500}
+tr.sep td{border-bottom:1.5px solid var(--line);padding:12px 10px 6px;color:var(--ink2);font-size:13px;font-weight:600;text-align:left}
+td.best{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.ci{color:var(--ink2);font-size:.86em;font-weight:400}
+table.narrow{max-width:640px}
+tr.gap td{border:0;padding:4px}
+h3.sub{font-size:20px;margin:40px 0 6px}
+td.sig{font-weight:700}
+.panels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;font-size:14px;color:var(--ink2);line-height:1.5;margin:6px 0 10px}
+.panels b{color:var(--ink);font-weight:600}
+@media (max-width:900px){.panels{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.panels{grid-template-columns:1fr}}
+.cbfig{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:14px 0 10px}
+@media (max-width:1000px){.cbfig{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.cbfig{grid-template-columns:1fr}}
+.cbp{margin:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.cbp figcaption{font-size:15px;color:var(--ink)}
+.cbp p{font-size:13.5px;line-height:1.5;color:var(--ink2);margin:0}
+.cbsvg{width:100%;height:auto;display:block;font-family:inherit}
+.cbsvg .lbl{font-size:11.5px;fill:#444}.cbsvg .axl{font-size:11px;fill:#666}.cbsvg .tick{font-size:11px;fill:#666}.cbsvg .pt{font-size:11.5px;font-weight:600}
+.cbsvg polyline{fill:none}.cbsvg .c-act{stroke:var(--blue);stroke-width:2}.cbsvg .c-move{stroke:#222;stroke-width:2.4}
+.cbsvg .c-or{stroke:var(--or);stroke-width:2}.cbsvg .c-gr{stroke:var(--gr);stroke-width:2}
+.cbsvg .guide{stroke:#bbb;stroke-dasharray:2 3}.cbsvg .dash{stroke:#999;stroke-dasharray:5 4}.cbsvg .dash2{stroke-width:2;stroke-dasharray:6 4}
+.cbsvg .c-blue-s{stroke:var(--blue)}.cbsvg .c-or-s{stroke:var(--or)}.cbsvg .c-gr-s{stroke:var(--gr)}
+.cbsvg .c-blue-t{fill:var(--blue)}.cbsvg .c-or-t{fill:var(--or)}.cbsvg .c-gr-t{fill:var(--gr)}
+.cbsvg .arr{stroke:var(--ink);stroke-width:1.3}.cbsvg .axis{stroke:#888}.cbsvg .overlap{fill:#eef2f8}
+.card{border:1px solid var(--line);border-radius:8px;font-size:13.5px;line-height:1.45;color:var(--ink2);overflow:hidden;flex:1}
+.cardh{background:#eaf0f8;padding:8px 10px;font-weight:700;color:var(--ink);font-size:15px}.cardh span{font-weight:400;color:var(--ink2);font-size:12.5px;margin-left:6px}
+.card .cbrow{padding:7px 10px;border-top:1px solid var(--line)}.card .cbrow span{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:#888}
+.card .cbrow b{color:var(--ink)}.card .foot{padding:8px 10px;border-top:1px solid var(--line);color:var(--blue);background:#f7f9fc}
+details{margin-top:18px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.use{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.use ul{list-style:none;padding:0;margin:8px 0 0}
+.use li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line);font-size:15px}
+.use li:last-child{border:0}
+.use li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink2)}
+.use p{font-size:14px;color:var(--ink2);margin:8px 0 0}
+.demo{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(16px,2vw,24px)}.demo>div{max-width:72ch}
+.demo img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line)}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:16px;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;overflow-x:auto}
+.copy{position:absolute;top:10px;right:10px}
+.rel{position:relative}
+footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--ink2);font-size:14px}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.uses{grid-template-columns:1fr}.two,.demo{grid-template-columns:1fr}}
+@media(max-width:600px){.kpis{grid-template-columns:1fr}.fig{min-height:340px}.steps{grid-template-columns:1fr}table{font-size:13px}th,td{padding:6px 5px}nav.top a.opt{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav class="top" aria-label="Sections"><div class="w">
+  <b>Differentiable Vocal Tract Dynamics</b>
+  <a href="#samples">Samples</a><a href="#method">Method</a><a href="#results">Results</a><a href="#codecs">Codecs</a><a href="#uses" class="opt">Uses</a><a href="#demo" class="opt">Demo</a><a href="#bibtex">BibTeX</a>
+</div></nav>
+
+<header class="w">
+  <h1>Differentiable Vocal Tract Dynamics Elicit Capable Speech Representations</h1>
+  <p class="venue">Anonymous authors · under review at ICML 2027</p>
+  <div class="btns">
+    <a class="btn" href="#paper" id="b-paper">Paper <small>PDF after review</small></a>
+    <a class="btn" href="#code" id="b-code">Code <small>after review</small></a>
+    <a class="btn" href="#samples">Audio samples</a>
+    <a class="btn" href="demo/">Interactive demo</a>
+    <a class="btn" href="#bibtex">BibTeX</a>
+  </div>
+
+  <div class="hero">
+    <div>
+      <div class="fig" id="chart" role="img" aria-label="Word error rate against bit rate for our codec and 24 neural codecs"></div>
+      <p class="cap">Word error rate (Whisper, lower is better) against counted bit rate on the 9,900 held-out LibriTTS-R test sentences from unseen speakers. Blue: ours, every bit counted; hollow points use narrower side codes. Grey: neural codecs decoded and scored the same way. Codecs above 10 % WER are marked at the top edge; all values are in the table below.</p>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="n">91<span>bit/s</span></div><p>Architecture alone: one packet per utterance of phones, durations, prosody and a voice index. 6.93 % WER, lower than every codec below 480 bit/s.</p></div>
+      <div class="kpi e"><div class="n">6.15<span>% WER</span></div><p>With the speaker and source codes added, at 1.7 kbit/s. At a like rate of 572 bit/s the same group reaches 6.39 %, level with FocalCodec 50 Hz and SAC.</p></div>
+      <div class="kpi r"><div class="n">5.89<span>% WER</span></div><p>With a small residual code, at 2.0 kbit/s: below EnCodec at 3 kbit/s and DAC with 6 layers, with UTMOS 4.07 and speaker similarity .968.</p></div>
+    </div>
+  </div>
+  <p class="tldr">Speech is produced by a vocal tract that turns a few gestural commands into continuous movement. We make those dynamics differentiable, so the commands of any recording can be inferred from its sound. The result is a speech representation that is sparse, interpretable, and strong at very low bit rates.</p>
+</header>
+
+<section class="band" id="abstract"><div class="w">
+  <h2>Abstract</h2>
+  <p class="abs">Speech representation learning has largely followed the token-based paradigm of language modeling. Complementing this paradigm, we show that the structure of speech production itself can serve as the basis of a speech representation. We propose <i>Differentiable Vocal Tract Dynamics</i>, a differentiable form of the human vocal tract that models speech as a sparse sequence of gestural commands executed by vocal-tract dynamics. Speech is represented through a neural damped spring system, in which a few spring parameters per phone carry the key information and the continuous movement is computed by the underlying ODE. The dynamics are shared by all utterances and are fully differentiable, so the gestural commands of any utterance are inferred directly from speech. Our framework outperforms existing articulatory systems, both data-driven and rule-based, and is competitive with mainstream neural codecs. It further provides an explicit model of the capability that arises from structure, identified in speech as the forces that drive the springs.</p>
+</div></section>
+
+<section class="band tint" id="samples"><div class="w">
+  <h2>Listen: ours against codecs at matching rates</h2>
+  <p class="lead">Each sentence is from the held-out test set, spoken by a speaker never seen in training. Rows are grouped by bit rate; the figure beside each is the system's WER over all 9,900 sentences. Headphones help.</p>
+  <div class="chips" id="chips" role="group" aria-label="Choose a sentence"></div>
+  <p class="transcript" id="tx"></p>
+  <div id="audio"></div>
+  <p style="margin-top:14px;font-size:13px;color:var(--ink2)">How the sentences were chosen, before listening: test sentences of 4 to 9 s that every system decoded and that the original, our architecture and our + residual configuration all transcribe without a word error; shuffled with a fixed seed, one per speaker, four female and four male. All clips are loudness-matched, mono 16 kHz.</p>
+</div></section>
+
+<section class="band" id="method"><div class="w">
+  <h2>Speech as a sparse motor program</h2>
+  <p class="lead">An utterance is sent as its intentions: which phones, how long, with what prosody, in which voice. Everything that turns those intentions into movement is learned once and shared by all utterances.</p>
+  <div class="plate"><img src="img/fig1_overview.png" width="1489" height="787" alt="Overview: the encoder turns speech into one packet of intentions at 91.1 bit/s; a score predictor writes the gesture score; gestures act as damped springs on the task variables of a 12-motor body; a neural renderer turns the movement, speaker and source into the waveform. Gradients flow back through the dynamics."></div>
+  <div class="steps">
+    <div class="step"><h3>1 · Intentions</h3><p><b>One packet per utterance, 91.1 bit/s.</b> A score predictor writes the onset, offset and degree of each gesture; a phoneme codebook, learned once and never sent, supplies its target, stiffness and timing.</p></div>
+    <div class="step s2"><h3>2 · Speaker</h3><p><b>A voice index into 4,096 stored vectors</b>, or the vector itself for 33 bit/s more.</p></div>
+    <div class="step s3"><h3>3 · Source</h3><p><b>Pitch and loudness per syllable.</b> The excitation is predicted at the receiver; a correction costs 1.6 kbit/s.</p></div>
+    <div class="step s4"><h3>4 · Residual</h3><p><b>A small quantized code of 290 bit/s</b> for what the movement and source leave out.</p></div>
+  </div>
+  <div class="two" style="margin-top:34px">
+    <div>
+      <h3>The vocal tract dynamics</h3>
+      <p>Each gesture is a damped spring pulling a task variable, such as lip aperture or tongue-tip constriction, toward its goal. Overlapping gestures blend by activation and stiffness, and a body with 12 motors solves for its forces every 20 ms. This is one reasonable rule-based decoder from intentions to articulatory movement (EMA); because every step is differentiable, the loss on the movement trains the codebook, the body and the score predictor together.</p>
+    </div>
+    <div>
+      <h3>The phoneme codebook</h3>
+      <p>One entry for each of 40 phonemes. The organs a phoneme recruits follow from its place of articulation; every value of the entry is learned. Unseen words are said by assembling learned phonemes, so an utterance adds only its gesture score.</p>
+    </div>
+  </div>
+  <svg width="0" height="0" style="position:absolute"><defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker></defs></svg><div class="cbfig">
+    <figure class="cbp">
+      <figcaption><b>(a) What one phoneme stores</b></figcaption>
+      <div class="card">
+        <div class="cardh">Card for /b/ <span>1 of 40 phonemes</span></div>
+        <div class="cbrow"><span>uses</span><b>lips, jaw</b></div>
+        <div class="cbrow"><span>for each organ</span>how stiff its pull is; when it starts and stops, relative to the phone</div>
+        <div class="cbrow"><span>for each coordinate</span>where to aim (lips closed), where it starts, how precisely</div>
+        <div class="foot">Learned once, shared by all speakers, never sent. Each utterance sends only its gesture score: when each gesture is on, and its degree.</div>
+      </div>
+    </figure>
+    <figure class="cbp">
+      <figcaption><b>(b) One gesture</b></figcaption>
+      <svg viewBox="0 0 300 270" role="img" aria-label="One gesture: lip aperture closes toward its goal while the gesture is on" class="cbsvg"><polyline points="34.0,74.0 34.5,74.0 35.0,74.0 35.5,74.0 36.1,74.0 36.6,74.0 37.1,74.0 37.6,74.0 38.1,74.0 38.6,74.0 39.1,74.0 39.6,74.0 40.2,74.0 40.7,74.0 41.2,74.0 41.7,74.0 42.2,74.0 42.7,74.0 43.2,74.0 43.7,74.0 44.3,74.0 44.8,74.0 45.3,74.0 45.8,74.0 46.3,74.0 46.8,74.0 47.3,74.0 47.9,74.0 48.4,74.0 48.9,74.0 49.4,74.0 49.9,74.0 50.4,74.0 50.9,74.0 51.4,74.0 52.0,74.0 52.5,74.0 53.0,74.0 53.5,74.0 54.0,74.0 54.5,74.0 55.0,74.0 55.5,73.9 56.1,73.9 56.6,73.9 57.1,73.9 57.6,73.9 58.1,73.9 58.6,73.9 59.1,73.9 59.7,73.9 60.2,73.9 60.7,73.9 61.2,73.9 61.7,73.9 62.2,73.9 62.7,73.8 63.2,73.8 63.8,73.8 64.3,73.8 64.8,73.8 65.3,73.8 65.8,73.7 66.3,73.7 66.8,73.7 67.3,73.7 67.9,73.6 68.4,73.6 68.9,73.6 69.4,73.5 69.9,73.5 70.4,73.5 70.9,73.4 71.5,73.4 72.0,73.3 72.5,73.3 73.0,73.2 73.5,73.1 74.0,73.1 74.5,73.0 75.0,72.9 75.6,72.8 76.1,72.7 76.6,72.6 77.1,72.5 77.6,72.4 78.1,72.3 78.6,72.1 79.1,72.0 79.7,71.8 80.2,71.7 80.7,71.5 81.2,71.3 81.7,71.1 82.2,70.9 82.7,70.6 83.3,70.4 83.8,70.1 84.3,69.8 84.8,69.5 85.3,69.2 85.8,68.8 86.3,68.4 86.8,68.0 87.4,67.6 87.9,67.2 88.4,66.7 88.9,66.2 89.4,65.7 89.9,65.2 90.4,64.6 90.9,64.0 91.5,63.4 92.0,62.8 92.5,62.1 93.0,61.4 93.5,60.7 94.0,60.0 94.5,59.3 95.1,58.5 95.6,57.8 96.1,57.0 96.6,56.2 97.1,55.4 97.6,54.6 98.1,53.8 98.6,53.0 99.2,52.2 99.7,51.4 100.2,50.6 100.7,49.9 101.2,49.1 101.7,48.3 102.2,47.6 102.7,46.9 103.3,46.2 103.8,45.5 104.3,44.9 104.8,44.3 105.3,43.7 105.8,43.1 106.3,42.5 106.8,42.0 107.4,41.5 107.9,41.0 108.4,40.6 108.9,40.2 109.4,39.8 109.9,39.4 110.4,39.0 111.0,38.7 111.5,38.3 112.0,38.0 112.5,37.8 113.0,37.5 113.5,37.3 114.0,37.0 114.5,36.8 115.1,36.6 115.6,36.4 116.1,36.2 116.6,36.1 117.1,35.9 117.6,35.8 118.1,35.6 118.6,35.5 119.2,35.4 119.7,35.3 120.2,35.2 120.7,35.1 121.2,35.0 121.7,35.0 122.2,34.9 122.8,34.8 123.3,34.8 123.8,34.7 124.3,34.6 124.8,34.6 125.3,34.6 125.8,34.5 126.3,34.5 126.9,34.4 127.4,34.4 127.9,34.4 128.4,34.3 128.9,34.3 129.4,34.3 129.9,34.3 130.4,34.2 131.0,34.2 131.5,34.2 132.0,34.2 132.5,34.2 133.0,34.2 133.5,34.2 134.0,34.1 134.6,34.1 135.1,34.1 135.6,34.1 136.1,34.1 136.6,34.1 137.1,34.1 137.6,34.1 138.1,34.1 138.7,34.1 139.2,34.1 139.7,34.1 140.2,34.1 140.7,34.1 141.2,34.0 141.7,34.0 142.2,34.0 142.8,34.0 143.3,34.0 143.8,34.0 144.3,34.0 144.8,34.0 145.3,34.0 145.8,34.0 146.4,34.0 146.9,34.0 147.4,34.0 147.9,34.0 148.4,34.0 148.9,34.0 149.4,34.0 149.9,34.0 150.5,34.0 151.0,34.0 151.5,34.0 152.0,34.0 152.5,34.0 153.0,34.0 153.5,34.0 154.0,34.0 154.6,34.0 155.1,34.0 155.6,34.0 156.1,34.0 156.6,34.0 157.1,34.0 157.6,34.0 158.2,34.0 158.7,34.0 159.2,34.0 159.7,34.0 160.2,34.0 160.7,34.0 161.2,34.0 161.7,34.0 162.3,34.0 162.8,34.0 163.3,34.0 163.8,34.0 164.3,34.0 164.8,34.0 165.3,34.1 165.8,34.1 166.4,34.1 166.9,34.1 167.4,34.1 167.9,34.1 168.4,34.1 168.9,34.1 169.4,34.1 170.0,34.1 170.5,34.1 171.0,34.1 171.5,34.1 172.0,34.1 172.5,34.2 173.0,34.2 173.5,34.2 174.1,34.2 174.6,34.2 175.1,34.2 175.6,34.2 176.1,34.3 176.6,34.3 177.1,34.3 177.6,34.3 178.2,34.4 178.7,34.4 179.2,34.4 179.7,34.5 180.2,34.5 180.7,34.5 181.2,34.6 181.8,34.6 182.3,34.7 182.8,34.8 183.3,34.8 183.8,34.9 184.3,35.0 184.8,35.0 185.3,35.1 185.9,35.2 186.4,35.3 186.9,35.4 187.4,35.5 187.9,35.6 188.4,35.8 188.9,35.9 189.4,36.1 190.0,36.2 190.5,36.4 191.0,36.6 191.5,36.8 192.0,37.0 192.5,37.2 193.0,37.5 193.6,37.7 194.1,38.0 194.6,38.3 195.1,38.6 195.6,39.0 196.1,39.3 196.6,39.7 197.1,40.1 197.7,40.6 198.2,41.0 198.7,41.5 199.2,42.0 199.7,42.5 200.2,43.1 200.7,43.6 201.2,44.2 201.8,44.9 202.3,45.5 202.8,46.2 203.3,46.9 203.8,47.6 204.3,48.3 204.8,49.0 205.4,49.8 205.9,50.6 206.4,51.4 206.9,52.1 207.4,52.9 207.9,53.7 208.4,54.5 208.9,55.3 209.5,56.1 210.0,56.9 210.5,57.7 211.0,58.5 211.5,59.2 212.0,60.0 212.5,60.7 213.0,61.4 213.6,62.1 214.1,62.7 214.6,63.4 215.1,64.0 215.6,64.6 216.1,65.1 216.6,65.7 217.2,66.2 217.7,66.7 218.2,67.2 218.7,67.6 219.2,68.0 219.7,68.4 220.2,68.8 220.7,69.1 221.3,69.5 221.8,69.8 222.3,70.1 222.8,70.4 223.3,70.6 223.8,70.8 224.3,71.1 224.8,71.3 225.4,71.5 225.9,71.7 226.4,71.8 226.9,72.0 227.4,72.1 227.9,72.3 228.4,72.4 228.9,72.5 229.5,72.6 230.0,72.7 230.5,72.8 231.0,72.9 231.5,73.0 232.0,73.1 232.5,73.1 233.1,73.2 233.6,73.3 234.1,73.3 234.6,73.4 235.1,73.4 235.6,73.5 236.1,73.5 236.6,73.5 237.2,73.6 237.7,73.6 238.2,73.6 238.7,73.7 239.2,73.7 239.7,73.7 240.2,73.7 240.7,73.8 241.3,73.8 241.8,73.8 242.3,73.8 242.8,73.8 243.3,73.8 243.8,73.9 244.3,73.9 244.9,73.9 245.4,73.9 245.9,73.9 246.4,73.9 246.9,73.9 247.4,73.9 247.9,73.9 248.4,73.9 249.0,73.9 249.5,73.9 250.0,73.9 250.5,73.9 251.0,74.0 251.5,74.0 252.0,74.0 252.5,74.0 253.1,74.0 253.6,74.0 254.1,74.0 254.6,74.0 255.1,74.0 255.6,74.0 256.1,74.0 256.7,74.0 257.2,74.0 257.7,74.0 258.2,74.0 258.7,74.0 259.2,74.0 259.7,74.0 260.2,74.0 260.8,74.0 261.3,74.0 261.8,74.0 262.3,74.0 262.8,74.0 263.3,74.0 263.8,74.0 264.3,74.0 264.9,74.0 265.4,74.0 265.9,74.0 266.4,74.0 266.9,74.0 267.4,74.0 267.9,74.0 268.5,74.0 269.0,74.0 269.5,74.0 270.0,74.0 270.5,74.0 271.0,74.0 271.5,74.0 272.0,74.0 272.6,74.0 273.1,74.0 273.6,74.0 274.1,74.0 274.6,74.0 275.1,74.0 275.6,74.0 276.1,74.0 276.7,74.0 277.2,74.0 277.7,74.0 278.2,74.0 278.7,74.0 279.2,74.0 279.7,74.0 280.3,74.0 280.8,74.0 281.3,74.0 281.8,74.0 282.3,74.0 282.8,74.0 283.3,74.0 283.8,74.0 284.4,74.0 284.9,74.0 285.4,74.0 285.9,74.0 286.4,74.0 286.9,74.0 287.4,74.0 287.9,74.0 288.5,74.0 289.0,74.0 289.5,74.0 290.0,74.0" class="c-act"/><text x="98.0" y="26" text-anchor="middle" class="lbl" >on</text><text x="208.08" y="26" text-anchor="middle" class="lbl" >off</text><line x1="98.0" y1="32" x2="98.0" y2="250" class="guide"/><line x1="208.1" y1="32" x2="208.1" y2="250" class="guide"/><text x="153.04000000000002" y="58" text-anchor="middle" class="lbl c-blue-t" >gesture switched on</text><line x1="34" y1="118.0" x2="290" y2="118.0" class="dash"/><text x="290" y="113.0" text-anchor="end" class="lbl" >where the lips were</text><line x1="34" y1="238.0" x2="290" y2="238.0" class="dash"/><text x="37" y="233.0" text-anchor="start" class="lbl" >phoneme target: lips closed</text><line x1="102.0" y1="211.6" x2="208.1" y2="211.6" class="dash c-blue-s"/><text x="153.04000000000002" y="205.60000000000002" text-anchor="middle" class="lbl c-blue-t" >goal</text><polyline points="34.0,118.0 34.5,118.0 35.0,118.0 35.5,118.0 36.1,118.0 36.6,118.0 37.1,118.0 37.6,118.0 38.1,118.0 38.6,118.0 39.1,118.0 39.6,118.0 40.2,118.0 40.7,118.0 41.2,118.0 41.7,118.0 42.2,118.0 42.7,118.0 43.2,118.0 43.7,118.0 44.3,118.0 44.8,118.0 45.3,118.0 45.8,118.0 46.3,118.0 46.8,118.0 47.3,118.0 47.9,118.0 48.4,118.0 48.9,118.0 49.4,118.0 49.9,118.0 50.4,118.0 50.9,118.0 51.4,118.0 52.0,118.0 52.5,118.0 53.0,118.0 53.5,118.0 54.0,118.0 54.5,118.0 55.0,118.0 55.5,118.0 56.1,118.0 56.6,118.0 57.1,118.0 57.6,118.0 58.1,118.0 58.6,118.0 59.1,118.0 59.7,118.0 60.2,118.1 60.7,118.1 61.2,118.1 61.7,118.1 62.2,118.1 62.7,118.1 63.2,118.1 63.8,118.1 64.3,118.1 64.8,118.1 65.3,118.1 65.8,118.1 66.3,118.1 66.8,118.1 67.3,118.2 67.9,118.2 68.4,118.2 68.9,118.2 69.4,118.2 69.9,118.2 70.4,118.3 70.9,118.3 71.5,118.3 72.0,118.3 72.5,118.3 73.0,118.4 73.5,118.4 74.0,118.4 74.5,118.5 75.0,118.5 75.6,118.6 76.1,118.6 76.6,118.7 77.1,118.7 77.6,118.8 78.1,118.8 78.6,118.9 79.1,119.0 79.7,119.1 80.2,119.1 80.7,119.2 81.2,119.3 81.7,119.4 82.2,119.6 82.7,119.7 83.3,119.8 83.8,120.0 84.3,120.1 84.8,120.3 85.3,120.5 85.8,120.7 86.3,120.9 86.8,121.1 87.4,121.3 87.9,121.6 88.4,121.8 88.9,122.1 89.4,122.4 89.9,122.8 90.4,123.1 90.9,123.5 91.5,123.9 92.0,124.3 92.5,124.8 93.0,125.3 93.5,125.8 94.0,126.3 94.5,126.9 95.1,127.5 95.6,128.1 96.1,128.8 96.6,129.5 97.1,130.2 97.6,130.9 98.1,131.7 98.6,132.5 99.2,133.4 99.7,134.3 100.2,135.2 100.7,136.2 101.2,137.1 101.7,138.2 102.2,139.2 102.7,140.3 103.3,141.3 103.8,142.5 104.3,143.6 104.8,144.8 105.3,145.9 105.8,147.1 106.3,148.4 106.8,149.6 107.4,150.8 107.9,152.1 108.4,153.3 108.9,154.6 109.4,155.9 109.9,157.2 110.4,158.4 111.0,159.7 111.5,161.0 112.0,162.2 112.5,163.5 113.0,164.8 113.5,166.0 114.0,167.2 114.5,168.5 115.1,169.7 115.6,170.9 116.1,172.0 116.6,173.2 117.1,174.3 117.6,175.5 118.1,176.6 118.6,177.7 119.2,178.7 119.7,179.8 120.2,180.8 120.7,181.8 121.2,182.8 121.7,183.8 122.2,184.7 122.8,185.6 123.3,186.5 123.8,187.4 124.3,188.2 124.8,189.0 125.3,189.8 125.8,190.6 126.3,191.4 126.9,192.1 127.4,192.8 127.9,193.5 128.4,194.2 128.9,194.8 129.4,195.5 129.9,196.1 130.4,196.7 131.0,197.3 131.5,197.8 132.0,198.3 132.5,198.9 133.0,199.4 133.5,199.8 134.0,200.3 134.6,200.8 135.1,201.2 135.6,201.6 136.1,202.0 136.6,202.4 137.1,202.8 137.6,203.1 138.1,203.5 138.7,203.8 139.2,204.1 139.7,204.4 140.2,204.7 140.7,205.0 141.2,205.3 141.7,205.6 142.2,205.8 142.8,206.1 143.3,206.3 143.8,206.5 144.3,206.7 144.8,206.9 145.3,207.1 145.8,207.3 146.4,207.5 146.9,207.7 147.4,207.9 147.9,208.0 148.4,208.2 148.9,208.3 149.4,208.5 149.9,208.6 150.5,208.7 151.0,208.9 151.5,209.0 152.0,209.1 152.5,209.2 153.0,209.3 153.5,209.4 154.0,209.5 154.6,209.6 155.1,209.7 155.6,209.8 156.1,209.9 156.6,209.9 157.1,210.0 157.6,210.1 158.2,210.1 158.7,210.2 159.2,210.3 159.7,210.3 160.2,210.4 160.7,210.4 161.2,210.5 161.7,210.5 162.3,210.6 162.8,210.6 163.3,210.7 163.8,210.7 164.3,210.7 164.8,210.8 165.3,210.8 165.8,210.8 166.4,210.9 166.9,210.9 167.4,210.9 167.9,211.0 168.4,211.0 168.9,211.0 169.4,211.0 170.0,211.1 170.5,211.1 171.0,211.1 171.5,211.1 172.0,211.1 172.5,211.1 173.0,211.1 173.5,211.2 174.1,211.2 174.6,211.2 175.1,211.2 175.6,211.2 176.1,211.2 176.6,211.2 177.1,211.2 177.6,211.2 178.2,211.2 178.7,211.2 179.2,211.2 179.7,211.2 180.2,211.2 180.7,211.2 181.2,211.1 181.8,211.1 182.3,211.1 182.8,211.1 183.3,211.1 183.8,211.0 184.3,211.0 184.8,211.0 185.3,210.9 185.9,210.9 186.4,210.9 186.9,210.8 187.4,210.8 187.9,210.7 188.4,210.6 188.9,210.6 189.4,210.5 190.0,210.4 190.5,210.3 191.0,210.3 191.5,210.2 192.0,210.0 192.5,209.9 193.0,209.8 193.6,209.7 194.1,209.5 194.6,209.4 195.1,209.2 195.6,209.0 196.1,208.8 196.6,208.6 197.1,208.4 197.7,208.1 198.2,207.9 198.7,207.6 199.2,207.3 199.7,207.0 200.2,206.6 200.7,206.3 201.2,205.9 201.8,205.5 202.3,205.0 202.8,204.6 203.3,204.1 203.8,203.6 204.3,203.0 204.8,202.4 205.4,201.8 205.9,201.2 206.4,200.5 206.9,199.8 207.4,199.1 207.9,198.3 208.4,197.5 208.9,196.7 209.5,195.8 210.0,194.9 210.5,194.0 211.0,193.0 211.5,192.0 212.0,191.0 212.5,189.9 213.0,188.9 213.6,187.8 214.1,186.6 214.6,185.5 215.1,184.3 215.6,183.1 216.1,181.9 216.6,180.7 217.2,179.5 217.7,178.2 218.2,177.0 218.7,175.7 219.2,174.4 219.7,173.2 220.2,171.9 220.7,170.6 221.3,169.3 221.8,168.1 222.3,166.8 222.8,165.6 223.3,164.3 223.8,163.1 224.3,161.8 224.8,160.6 225.4,159.4 225.9,158.2 226.4,157.1 226.9,155.9 227.4,154.8 227.9,153.6 228.4,152.5 228.9,151.5 229.5,150.4 230.0,149.4 230.5,148.4 231.0,147.4 231.5,146.4 232.0,145.4 232.5,144.5 233.1,143.6 233.6,142.7 234.1,141.9 234.6,141.0 235.1,140.2 235.6,139.4 236.1,138.6 236.6,137.9 237.2,137.2 237.7,136.5 238.2,135.8 238.7,135.1 239.2,134.5 239.7,133.9 240.2,133.3 240.7,132.7 241.3,132.1 241.8,131.6 242.3,131.0 242.8,130.5 243.3,130.0 243.8,129.6 244.3,129.1 244.9,128.7 245.4,128.2 245.9,127.8 246.4,127.4 246.9,127.0 247.4,126.7 247.9,126.3 248.4,126.0 249.0,125.6 249.5,125.3 250.0,125.0 250.5,124.7 251.0,124.5 251.5,124.2 252.0,123.9 252.5,123.7 253.1,123.4 253.6,123.2 254.1,123.0 254.6,122.8 255.1,122.6 255.6,122.4 256.1,122.2 256.7,122.0 257.2,121.8 257.7,121.7 258.2,121.5 258.7,121.4 259.2,121.2 259.7,121.1 260.2,120.9 260.8,120.8 261.3,120.7 261.8,120.6 262.3,120.5 262.8,120.3 263.3,120.2 263.8,120.1 264.3,120.0 264.9,120.0 265.4,119.9 265.9,119.8 266.4,119.7 266.9,119.6 267.4,119.6 267.9,119.5 268.5,119.4 269.0,119.4 269.5,119.3 270.0,119.2 270.5,119.2 271.0,119.1 271.5,119.1 272.0,119.0 272.6,119.0 273.1,118.9 273.6,118.9 274.1,118.9 274.6,118.8 275.1,118.8 275.6,118.7 276.1,118.7 276.7,118.7 277.2,118.6 277.7,118.6 278.2,118.6 278.7,118.6 279.2,118.5 279.7,118.5 280.3,118.5 280.8,118.5 281.3,118.4 281.8,118.4 282.3,118.4 282.8,118.4 283.3,118.4 283.8,118.4 284.4,118.3 284.9,118.3 285.4,118.3 285.9,118.3 286.4,118.3 286.9,118.3 287.4,118.3 287.9,118.2 288.5,118.2 289.0,118.2 289.5,118.2 290.0,118.2" class="c-move"/><line x1="84.0" y1="121.0" x2="84.0" y2="208.6" class="arr" marker-end="url(#ah)" marker-start="url(#ah)"/><text x="80.0" y="168.8" text-anchor="end" class="lbl" >degree</text><text x="14" y="175" text-anchor="middle" class="axl" transform="rotate(-90 14 175)">lip opening</text><text x="290" y="266" text-anchor="end" class="axl" >time →</text></svg>
+      <p>While the gesture is on, a spring pulls the lips toward a goal. The degree sets how far toward the phoneme's target the goal lies; afterwards the lips spring back. Illustration.</p>
+    </figure>
+    <figure class="cbp">
+      <figcaption><b>(c) Two gestures overlap</b></figcaption>
+      <svg viewBox="0 0 300 270" role="img" aria-label="Two overlapping gestures: the blended goal leans toward the stiffer one" class="cbsvg"><polyline points="34.0,72.4 34.5,72.3 35.0,72.2 35.5,72.0 36.1,71.9 36.6,71.7 37.1,71.5 37.6,71.3 38.1,71.1 38.6,70.9 39.1,70.7 39.6,70.4 40.2,70.1 40.7,69.9 41.2,69.5 41.7,69.2 42.2,68.9 42.7,68.5 43.2,68.1 43.7,67.7 44.3,67.3 44.8,66.8 45.3,66.3 45.8,65.8 46.3,65.3 46.8,64.7 47.3,64.1 47.9,63.5 48.4,62.9 48.9,62.2 49.4,61.6 49.9,60.9 50.4,60.1 50.9,59.4 51.4,58.7 52.0,57.9 52.5,57.1 53.0,56.3 53.5,55.5 54.0,54.7 54.5,53.9 55.0,53.1 55.5,52.3 56.1,51.5 56.6,50.8 57.1,50.0 57.6,49.2 58.1,48.5 58.6,47.7 59.1,47.0 59.7,46.3 60.2,45.7 60.7,45.0 61.2,44.4 61.7,43.8 62.2,43.2 62.7,42.6 63.2,42.1 63.8,41.6 64.3,41.1 64.8,40.7 65.3,40.2 65.8,39.8 66.3,39.4 66.8,39.1 67.3,38.7 67.9,38.4 68.4,38.1 68.9,37.8 69.4,37.5 69.9,37.3 70.4,37.1 70.9,36.8 71.5,36.6 72.0,36.4 72.5,36.3 73.0,36.1 73.5,35.9 74.0,35.8 74.5,35.7 75.0,35.5 75.6,35.4 76.1,35.3 76.6,35.2 77.1,35.1 77.6,35.0 78.1,35.0 78.6,34.9 79.1,34.8 79.7,34.8 80.2,34.7 80.7,34.7 81.2,34.6 81.7,34.6 82.2,34.5 82.7,34.5 83.3,34.4 83.8,34.4 84.3,34.4 84.8,34.3 85.3,34.3 85.8,34.3 86.3,34.3 86.8,34.3 87.4,34.2 87.9,34.2 88.4,34.2 88.9,34.2 89.4,34.2 89.9,34.2 90.4,34.1 90.9,34.1 91.5,34.1 92.0,34.1 92.5,34.1 93.0,34.1 93.5,34.1 94.0,34.1 94.5,34.1 95.1,34.1 95.6,34.1 96.1,34.1 96.6,34.1 97.1,34.1 97.6,34.0 98.1,34.0 98.6,34.0 99.2,34.0 99.7,34.0 100.2,34.0 100.7,34.0 101.2,34.0 101.7,34.0 102.2,34.0 102.7,34.0 103.3,34.0 103.8,34.0 104.3,34.0 104.8,34.0 105.3,34.0 105.8,34.0 106.3,34.0 106.8,34.0 107.4,34.0 107.9,34.0 108.4,34.0 108.9,34.0 109.4,34.0 109.9,34.0 110.4,34.0 111.0,34.0 111.5,34.0 112.0,34.0 112.5,34.0 113.0,34.0 113.5,34.0 114.0,34.0 114.5,34.0 115.1,34.0 115.6,34.0 116.1,34.0 116.6,34.0 117.1,34.0 117.6,34.0 118.1,34.0 118.6,34.0 119.2,34.0 119.7,34.0 120.2,34.0 120.7,34.0 121.2,34.0 121.7,34.0 122.2,34.0 122.8,34.0 123.3,34.0 123.8,34.0 124.3,34.0 124.8,34.0 125.3,34.0 125.8,34.0 126.3,34.0 126.9,34.0 127.4,34.0 127.9,34.0 128.4,34.0 128.9,34.0 129.4,34.0 129.9,34.0 130.4,34.0 131.0,34.0 131.5,34.0 132.0,34.0 132.5,34.0 133.0,34.0 133.5,34.0 134.0,34.0 134.6,34.0 135.1,34.1 135.6,34.1 136.1,34.1 136.6,34.1 137.1,34.1 137.6,34.1 138.1,34.1 138.7,34.1 139.2,34.1 139.7,34.1 140.2,34.1 140.7,34.1 141.2,34.1 141.7,34.2 142.2,34.2 142.8,34.2 143.3,34.2 143.8,34.2 144.3,34.2 144.8,34.2 145.3,34.3 145.8,34.3 146.4,34.3 146.9,34.3 147.4,34.4 147.9,34.4 148.4,34.4 148.9,34.5 149.4,34.5 149.9,34.5 150.5,34.6 151.0,34.6 151.5,34.7 152.0,34.7 152.5,34.8 153.0,34.9 153.5,34.9 154.0,35.0 154.6,35.1 155.1,35.2 155.6,35.3 156.1,35.4 156.6,35.5 157.1,35.6 157.6,35.8 158.2,35.9 158.7,36.0 159.2,36.2 159.7,36.4 160.2,36.6 160.7,36.8 161.2,37.0 161.7,37.2 162.3,37.5 162.8,37.7 163.3,38.0 163.8,38.3 164.3,38.6 164.8,38.9 165.3,39.3 165.8,39.7 166.4,40.1 166.9,40.5 167.4,41.0 167.9,41.4 168.4,41.9 168.9,42.4 169.4,43.0 170.0,43.6 170.5,44.2 171.0,44.8 171.5,45.4 172.0,46.1 172.5,46.8 173.0,47.5 173.5,48.2 174.1,48.9 174.6,49.7 175.1,50.5 175.6,51.3 176.1,52.1 176.6,52.8 177.1,53.6 177.6,54.4 178.2,55.2 178.7,56.0 179.2,56.8 179.7,57.6 180.2,58.4 180.7,59.1 181.2,59.9 181.8,60.6 182.3,61.3 182.8,62.0 183.3,62.7 183.8,63.3 184.3,63.9 184.8,64.5 185.3,65.1 185.9,65.6 186.4,66.1 186.9,66.6 187.4,67.1 187.9,67.5 188.4,68.0 188.9,68.4 189.4,68.7 190.0,69.1 190.5,69.4 191.0,69.7 191.5,70.0 192.0,70.3 192.5,70.6 193.0,70.8 193.6,71.0 194.1,71.3 194.6,71.5 195.1,71.6 195.6,71.8 196.1,72.0 196.6,72.1 197.1,72.3 197.7,72.4 198.2,72.5 198.7,72.6 199.2,72.7 199.7,72.8 200.2,72.9 200.7,73.0 201.2,73.1 201.8,73.1 202.3,73.2 202.8,73.3 203.3,73.3 203.8,73.4 204.3,73.4 204.8,73.5 205.4,73.5 205.9,73.5 206.4,73.6 206.9,73.6 207.4,73.6 207.9,73.7 208.4,73.7 208.9,73.7 209.5,73.7 210.0,73.8 210.5,73.8 211.0,73.8 211.5,73.8 212.0,73.8 212.5,73.8 213.0,73.8 213.6,73.9 214.1,73.9 214.6,73.9 215.1,73.9 215.6,73.9 216.1,73.9 216.6,73.9 217.2,73.9 217.7,73.9 218.2,73.9 218.7,73.9 219.2,73.9 219.7,73.9 220.2,74.0 220.7,74.0 221.3,74.0 221.8,74.0 222.3,74.0 222.8,74.0 223.3,74.0 223.8,74.0 224.3,74.0 224.8,74.0 225.4,74.0 225.9,74.0 226.4,74.0 226.9,74.0 227.4,74.0 227.9,74.0 228.4,74.0 228.9,74.0 229.5,74.0 230.0,74.0 230.5,74.0 231.0,74.0 231.5,74.0 232.0,74.0 232.5,74.0 233.1,74.0 233.6,74.0 234.1,74.0 234.6,74.0 235.1,74.0 235.6,74.0 236.1,74.0 236.6,74.0 237.2,74.0 237.7,74.0 238.2,74.0 238.7,74.0 239.2,74.0 239.7,74.0 240.2,74.0 240.7,74.0 241.3,74.0 241.8,74.0 242.3,74.0 242.8,74.0 243.3,74.0 243.8,74.0 244.3,74.0 244.9,74.0 245.4,74.0 245.9,74.0 246.4,74.0 246.9,74.0 247.4,74.0 247.9,74.0 248.4,74.0 249.0,74.0 249.5,74.0 250.0,74.0 250.5,74.0 251.0,74.0 251.5,74.0 252.0,74.0 252.5,74.0 253.1,74.0 253.6,74.0 254.1,74.0 254.6,74.0 255.1,74.0 255.6,74.0 256.1,74.0 256.7,74.0 257.2,74.0 257.7,74.0 258.2,74.0 258.7,74.0 259.2,74.0 259.7,74.0 260.2,74.0 260.8,74.0 261.3,74.0 261.8,74.0 262.3,74.0 262.8,74.0 263.3,74.0 263.8,74.0 264.3,74.0 264.9,74.0 265.4,74.0 265.9,74.0 266.4,74.0 266.9,74.0 267.4,74.0 267.9,74.0 268.5,74.0 269.0,74.0 269.5,74.0 270.0,74.0 270.5,74.0 271.0,74.0 271.5,74.0 272.0,74.0 272.6,74.0 273.1,74.0 273.6,74.0 274.1,74.0 274.6,74.0 275.1,74.0 275.6,74.0 276.1,74.0 276.7,74.0 277.2,74.0 277.7,74.0 278.2,74.0 278.7,74.0 279.2,74.0 279.7,74.0 280.3,74.0 280.8,74.0 281.3,74.0 281.8,74.0 282.3,74.0 282.8,74.0 283.3,74.0 283.8,74.0 284.4,74.0 284.9,74.0 285.4,74.0 285.9,74.0 286.4,74.0 286.9,74.0 287.4,74.0 287.9,74.0 288.5,74.0 289.0,74.0 289.5,74.0 290.0,74.0" class="c-or"/><polyline points="34.0,74.0 34.5,74.0 35.0,74.0 35.5,74.0 36.1,74.0 36.6,74.0 37.1,74.0 37.6,74.0 38.1,74.0 38.6,74.0 39.1,74.0 39.6,74.0 40.2,74.0 40.7,74.0 41.2,74.0 41.7,74.0 42.2,74.0 42.7,74.0 43.2,74.0 43.7,74.0 44.3,74.0 44.8,74.0 45.3,74.0 45.8,74.0 46.3,74.0 46.8,74.0 47.3,74.0 47.9,74.0 48.4,74.0 48.9,74.0 49.4,74.0 49.9,74.0 50.4,74.0 50.9,74.0 51.4,74.0 52.0,74.0 52.5,74.0 53.0,74.0 53.5,74.0 54.0,74.0 54.5,74.0 55.0,74.0 55.5,74.0 56.1,74.0 56.6,74.0 57.1,74.0 57.6,74.0 58.1,74.0 58.6,74.0 59.1,74.0 59.7,74.0 60.2,74.0 60.7,74.0 61.2,74.0 61.7,74.0 62.2,74.0 62.7,74.0 63.2,74.0 63.8,74.0 64.3,74.0 64.8,74.0 65.3,74.0 65.8,74.0 66.3,74.0 66.8,74.0 67.3,74.0 67.9,74.0 68.4,74.0 68.9,74.0 69.4,74.0 69.9,74.0 70.4,74.0 70.9,74.0 71.5,74.0 72.0,74.0 72.5,74.0 73.0,74.0 73.5,74.0 74.0,74.0 74.5,74.0 75.0,74.0 75.6,74.0 76.1,74.0 76.6,74.0 77.1,74.0 77.6,74.0 78.1,74.0 78.6,74.0 79.1,74.0 79.7,74.0 80.2,74.0 80.7,74.0 81.2,74.0 81.7,74.0 82.2,74.0 82.7,74.0 83.3,74.0 83.8,74.0 84.3,74.0 84.8,74.0 85.3,74.0 85.8,74.0 86.3,74.0 86.8,74.0 87.4,74.0 87.9,74.0 88.4,74.0 88.9,74.0 89.4,74.0 89.9,74.0 90.4,74.0 90.9,74.0 91.5,74.0 92.0,74.0 92.5,74.0 93.0,74.0 93.5,74.0 94.0,73.9 94.5,73.9 95.1,73.9 95.6,73.9 96.1,73.9 96.6,73.9 97.1,73.9 97.6,73.9 98.1,73.9 98.6,73.9 99.2,73.9 99.7,73.9 100.2,73.9 100.7,73.8 101.2,73.8 101.7,73.8 102.2,73.8 102.7,73.8 103.3,73.8 103.8,73.8 104.3,73.7 104.8,73.7 105.3,73.7 105.8,73.7 106.3,73.6 106.8,73.6 107.4,73.6 107.9,73.5 108.4,73.5 108.9,73.5 109.4,73.4 109.9,73.4 110.4,73.3 111.0,73.3 111.5,73.2 112.0,73.1 112.5,73.1 113.0,73.0 113.5,72.9 114.0,72.8 114.5,72.7 115.1,72.6 115.6,72.5 116.1,72.4 116.6,72.3 117.1,72.1 117.6,72.0 118.1,71.8 118.6,71.6 119.2,71.5 119.7,71.3 120.2,71.1 120.7,70.8 121.2,70.6 121.7,70.3 122.2,70.1 122.8,69.8 123.3,69.4 123.8,69.1 124.3,68.8 124.8,68.4 125.3,68.0 125.8,67.6 126.3,67.1 126.9,66.6 127.4,66.2 127.9,65.6 128.4,65.1 128.9,64.5 129.4,63.9 129.9,63.3 130.4,62.7 131.0,62.0 131.5,61.3 132.0,60.6 132.5,59.9 133.0,59.2 133.5,58.4 134.0,57.6 134.6,56.9 135.1,56.1 135.6,55.3 136.1,54.5 136.6,53.7 137.1,52.9 137.6,52.1 138.1,51.3 138.7,50.5 139.2,49.7 139.7,49.0 140.2,48.2 140.7,47.5 141.2,46.8 141.7,46.1 142.2,45.4 142.8,44.8 143.3,44.2 143.8,43.6 144.3,43.0 144.8,42.5 145.3,41.9 145.8,41.4 146.4,41.0 146.9,40.5 147.4,40.1 147.9,39.7 148.4,39.3 148.9,39.0 149.4,38.6 149.9,38.3 150.5,38.0 151.0,37.7 151.5,37.5 152.0,37.2 152.5,37.0 153.0,36.8 153.5,36.6 154.0,36.4 154.6,36.2 155.1,36.1 155.6,35.9 156.1,35.8 156.6,35.6 157.1,35.5 157.6,35.4 158.2,35.3 158.7,35.2 159.2,35.1 159.7,35.0 160.2,34.9 160.7,34.9 161.2,34.8 161.7,34.7 162.3,34.7 162.8,34.6 163.3,34.6 163.8,34.5 164.3,34.5 164.8,34.5 165.3,34.4 165.8,34.4 166.4,34.4 166.9,34.3 167.4,34.3 167.9,34.3 168.4,34.3 168.9,34.2 169.4,34.2 170.0,34.2 170.5,34.2 171.0,34.2 171.5,34.2 172.0,34.2 172.5,34.1 173.0,34.1 173.5,34.1 174.1,34.1 174.6,34.1 175.1,34.1 175.6,34.1 176.1,34.1 176.6,34.1 177.1,34.1 177.6,34.1 178.2,34.1 178.7,34.1 179.2,34.0 179.7,34.0 180.2,34.0 180.7,34.0 181.2,34.0 181.8,34.0 182.3,34.0 182.8,34.0 183.3,34.0 183.8,34.0 184.3,34.0 184.8,34.0 185.3,34.0 185.9,34.0 186.4,34.0 186.9,34.0 187.4,34.0 187.9,34.0 188.4,34.0 188.9,34.0 189.4,34.0 190.0,34.0 190.5,34.0 191.0,34.0 191.5,34.0 192.0,34.0 192.5,34.0 193.0,34.0 193.6,34.0 194.1,34.0 194.6,34.0 195.1,34.0 195.6,34.0 196.1,34.0 196.6,34.0 197.1,34.0 197.7,34.0 198.2,34.0 198.7,34.0 199.2,34.0 199.7,34.0 200.2,34.0 200.7,34.0 201.2,34.0 201.8,34.0 202.3,34.0 202.8,34.0 203.3,34.0 203.8,34.0 204.3,34.0 204.8,34.0 205.4,34.0 205.9,34.0 206.4,34.0 206.9,34.0 207.4,34.0 207.9,34.0 208.4,34.0 208.9,34.0 209.5,34.0 210.0,34.0 210.5,34.0 211.0,34.0 211.5,34.0 212.0,34.0 212.5,34.0 213.0,34.0 213.6,34.0 214.1,34.0 214.6,34.0 215.1,34.0 215.6,34.0 216.1,34.0 216.6,34.0 217.2,34.0 217.7,34.0 218.2,34.0 218.7,34.0 219.2,34.0 219.7,34.0 220.2,34.0 220.7,34.0 221.3,34.0 221.8,34.0 222.3,34.0 222.8,34.0 223.3,34.0 223.8,34.0 224.3,34.0 224.8,34.0 225.4,34.0 225.9,34.0 226.4,34.0 226.9,34.1 227.4,34.1 227.9,34.1 228.4,34.1 228.9,34.1 229.5,34.1 230.0,34.1 230.5,34.1 231.0,34.1 231.5,34.1 232.0,34.1 232.5,34.1 233.1,34.1 233.6,34.1 234.1,34.2 234.6,34.2 235.1,34.2 235.6,34.2 236.1,34.2 236.6,34.2 237.2,34.3 237.7,34.3 238.2,34.3 238.7,34.3 239.2,34.3 239.7,34.4 240.2,34.4 240.7,34.4 241.3,34.5 241.8,34.5 242.3,34.6 242.8,34.6 243.3,34.7 243.8,34.7 244.3,34.8 244.9,34.8 245.4,34.9 245.9,35.0 246.4,35.0 246.9,35.1 247.4,35.2 247.9,35.3 248.4,35.4 249.0,35.5 249.5,35.7 250.0,35.8 250.5,35.9 251.0,36.1 251.5,36.3 252.0,36.4 252.5,36.6 253.1,36.8 253.6,37.1 254.1,37.3 254.6,37.5 255.1,37.8 255.6,38.1 256.1,38.4 256.7,38.7 257.2,39.1 257.7,39.4 258.2,39.8 258.7,40.2 259.2,40.7 259.7,41.1 260.2,41.6 260.8,42.1 261.3,42.6 261.8,43.2 262.3,43.8 262.8,44.4 263.3,45.0 263.8,45.7 264.3,46.3 264.9,47.0 265.4,47.7 265.9,48.5 266.4,49.2 266.9,50.0 267.4,50.8 267.9,51.5 268.5,52.3 269.0,53.1 269.5,53.9 270.0,54.7 270.5,55.5 271.0,56.3 271.5,57.1 272.0,57.9 272.6,58.7 273.1,59.4 273.6,60.1 274.1,60.9 274.6,61.6 275.1,62.2 275.6,62.9 276.1,63.5 276.7,64.1 277.2,64.7 277.7,65.3 278.2,65.8 278.7,66.3 279.2,66.8 279.7,67.3 280.3,67.7 280.8,68.1 281.3,68.5 281.8,68.9 282.3,69.2 282.8,69.5 283.3,69.9 283.8,70.1 284.4,70.4 284.9,70.7 285.4,70.9 285.9,71.1 286.4,71.3 286.9,71.5 287.4,71.7 287.9,71.9 288.5,72.0 289.0,72.2 289.5,72.3 290.0,72.4" class="c-gr"/><text x="34" y="22" text-anchor="start" class="lbl c-or-t" >gesture A, pull ×1</text><text x="290" y="22" text-anchor="end" class="lbl c-gr-t" >gesture B, pull ×2</text><rect x="136.4" y="32" width="41.0" height="218" class="overlap"/><text x="156.88" y="266" text-anchor="middle" class="lbl" >both on</text><line x1="34" y1="127.0" x2="290" y2="127.0" class="dash c-or-s"/><text x="36" y="122.00000000000001" text-anchor="start" class="lbl c-or-t" >target of A</text><line x1="34" y1="232.0" x2="290" y2="232.0" class="dash c-gr-s"/><text x="290" y="246.0" text-anchor="end" class="lbl c-gr-t" >target of B</text><polyline points="34.0,127.0 34.5,127.0 35.0,127.0 35.5,127.0 36.1,127.0 36.6,127.0 37.1,127.0 37.6,127.0 38.1,127.0 38.6,127.0 39.1,127.0 39.6,127.0 40.2,127.0 40.7,127.0 41.2,127.0 41.7,127.0 42.2,127.0 42.7,127.0 43.2,127.0 43.7,127.0 44.3,127.0 44.8,127.0 45.3,127.0 45.8,127.0 46.3,127.0 46.8,127.0 47.3,127.0 47.9,127.0 48.4,127.0 48.9,127.0 49.4,127.0 49.9,127.0 50.4,127.0 50.9,127.0 51.4,127.0 52.0,127.0 52.5,127.0 53.0,127.0 53.5,127.0 54.0,127.0 54.5,127.0 55.0,127.0 55.5,127.0 56.1,127.0 56.6,127.0 57.1,127.0 57.6,127.0 58.1,127.0 58.6,127.0 59.1,127.0 59.7,127.0 60.2,127.0 60.7,127.0 61.2,127.0 61.7,127.0 62.2,127.0 62.7,127.0 63.2,127.0 63.8,127.0 64.3,127.0 64.8,127.0 65.3,127.0 65.8,127.0 66.3,127.0 66.8,127.0 67.3,127.0 67.9,127.0 68.4,127.0 68.9,127.0 69.4,127.0 69.9,127.0 70.4,127.0 70.9,127.0 71.5,127.0 72.0,127.0 72.5,127.0 73.0,127.0 73.5,127.0 74.0,127.0 74.5,127.0 75.0,127.0 75.6,127.0 76.1,127.0 76.6,127.0 77.1,127.0 77.6,127.0 78.1,127.0 78.6,127.0 79.1,127.0 79.7,127.0 80.2,127.0 80.7,127.0 81.2,127.0 81.7,127.0 82.2,127.0 82.7,127.0 83.3,127.1 83.8,127.1 84.3,127.1 84.8,127.1 85.3,127.1 85.8,127.1 86.3,127.1 86.8,127.1 87.4,127.1 87.9,127.1 88.4,127.1 88.9,127.1 89.4,127.1 89.9,127.1 90.4,127.2 90.9,127.2 91.5,127.2 92.0,127.2 92.5,127.2 93.0,127.2 93.5,127.3 94.0,127.3 94.5,127.3 95.1,127.3 95.6,127.4 96.1,127.4 96.6,127.4 97.1,127.5 97.6,127.5 98.1,127.5 98.6,127.6 99.2,127.6 99.7,127.7 100.2,127.7 100.7,127.8 101.2,127.8 101.7,127.9 102.2,128.0 102.7,128.1 103.3,128.2 103.8,128.3 104.3,128.4 104.8,128.5 105.3,128.6 105.8,128.7 106.3,128.9 106.8,129.0 107.4,129.2 107.9,129.4 108.4,129.5 108.9,129.7 109.4,130.0 109.9,130.2 110.4,130.5 111.0,130.7 111.5,131.0 112.0,131.3 112.5,131.7 113.0,132.0 113.5,132.4 114.0,132.8 114.5,133.3 115.1,133.8 115.6,134.3 116.1,134.8 116.6,135.4 117.1,136.0 117.6,136.6 118.1,137.3 118.6,138.0 119.2,138.8 119.7,139.6 120.2,140.5 120.7,141.4 121.2,142.3 121.7,143.3 122.2,144.3 122.8,145.4 123.3,146.5 123.8,147.6 124.3,148.8 124.8,150.0 125.3,151.3 125.8,152.6 126.3,153.9 126.9,155.2 127.4,156.6 127.9,158.0 128.4,159.4 128.9,160.8 129.4,162.2 129.9,163.6 130.4,165.0 131.0,166.4 131.5,167.7 132.0,169.1 132.5,170.4 133.0,171.7 133.5,173.0 134.0,174.3 134.6,175.5 135.1,176.7 135.6,177.8 136.1,178.9 136.6,180.0 137.1,181.0 137.6,182.0 138.1,182.9 138.7,183.8 139.2,184.6 139.7,185.4 140.2,186.2 140.7,186.9 141.2,187.6 141.7,188.2 142.2,188.9 142.8,189.4 143.3,190.0 143.8,190.5 144.3,191.0 144.8,191.4 145.3,191.8 145.8,192.2 146.4,192.6 146.9,192.9 147.4,193.3 147.9,193.6 148.4,193.9 148.9,194.1 149.4,194.4 149.9,194.6 150.5,194.9 151.0,195.1 151.5,195.3 152.0,195.5 152.5,195.7 153.0,195.8 153.5,196.0 154.0,196.2 154.6,196.3 155.1,196.5 155.6,196.6 156.1,196.8 156.6,196.9 157.1,197.1 157.6,197.2 158.2,197.4 158.7,197.5 159.2,197.7 159.7,197.8 160.2,198.0 160.7,198.1 161.2,198.3 161.7,198.5 162.3,198.7 162.8,198.9 163.3,199.1 163.8,199.3 164.3,199.5 164.8,199.7 165.3,200.0 165.8,200.3 166.4,200.5 166.9,200.8 167.4,201.1 167.9,201.5 168.4,201.8 168.9,202.2 169.4,202.6 170.0,203.0 170.5,203.4 171.0,203.8 171.5,204.3 172.0,204.8 172.5,205.3 173.0,205.8 173.5,206.3 174.1,206.9 174.6,207.5 175.1,208.1 175.6,208.7 176.1,209.4 176.6,210.0 177.1,210.7 177.6,211.4 178.2,212.0 178.7,212.7 179.2,213.4 179.7,214.1 180.2,214.8 180.7,215.5 181.2,216.2 181.8,216.9 182.3,217.6 182.8,218.3 183.3,219.0 183.8,219.6 184.3,220.2 184.8,220.9 185.3,221.5 185.9,222.0 186.4,222.6 186.9,223.1 187.4,223.7 187.9,224.2 188.4,224.6 188.9,225.1 189.4,225.5 190.0,225.9 190.5,226.3 191.0,226.7 191.5,227.1 192.0,227.4 192.5,227.7 193.0,228.0 193.6,228.3 194.1,228.5 194.6,228.8 195.1,229.0 195.6,229.2 196.1,229.4 196.6,229.6 197.1,229.8 197.7,229.9 198.2,230.1 198.7,230.2 199.2,230.3 199.7,230.5 200.2,230.6 200.7,230.7 201.2,230.8 201.8,230.9 202.3,231.0 202.8,231.0 203.3,231.1 203.8,231.2 204.3,231.2 204.8,231.3 205.4,231.4 205.9,231.4 206.4,231.4 206.9,231.5 207.4,231.5 207.9,231.6 208.4,231.6 208.9,231.6 209.5,231.7 210.0,231.7 210.5,231.7 211.0,231.7 211.5,231.7 212.0,231.8 212.5,231.8 213.0,231.8 213.6,231.8 214.1,231.8 214.6,231.8 215.1,231.9 215.6,231.9 216.1,231.9 216.6,231.9 217.2,231.9 217.7,231.9 218.2,231.9 218.7,231.9 219.2,231.9 219.7,231.9 220.2,231.9 220.7,231.9 221.3,231.9 221.8,231.9 222.3,232.0 222.8,232.0 223.3,232.0 223.8,232.0 224.3,232.0 224.8,232.0 225.4,232.0 225.9,232.0 226.4,232.0 226.9,232.0 227.4,232.0 227.9,232.0 228.4,232.0 228.9,232.0 229.5,232.0 230.0,232.0 230.5,232.0 231.0,232.0 231.5,232.0 232.0,232.0 232.5,232.0 233.1,232.0 233.6,232.0 234.1,232.0 234.6,232.0 235.1,232.0 235.6,232.0 236.1,232.0 236.6,232.0 237.2,232.0 237.7,232.0 238.2,232.0 238.7,232.0 239.2,232.0 239.7,232.0 240.2,232.0 240.7,232.0 241.3,232.0 241.8,232.0 242.3,232.0 242.8,232.0 243.3,232.0 243.8,232.0 244.3,232.0 244.9,232.0 245.4,232.0 245.9,232.0 246.4,232.0 246.9,232.0 247.4,232.0 247.9,232.0 248.4,232.0 249.0,232.0 249.5,232.0 250.0,232.0 250.5,232.0 251.0,232.0 251.5,232.0 252.0,232.0 252.5,232.0 253.1,232.0 253.6,232.0 254.1,232.0 254.6,232.0 255.1,232.0 255.6,232.0 256.1,232.0 256.7,232.0 257.2,232.0 257.7,232.0 258.2,232.0 258.7,232.0 259.2,232.0 259.7,232.0 260.2,232.0 260.8,232.0 261.3,232.0 261.8,232.0 262.3,232.0 262.8,232.0 263.3,232.0 263.8,232.0 264.3,232.0 264.9,232.0 265.4,232.0 265.9,232.0 266.4,232.0 266.9,232.0 267.4,232.0 267.9,232.0 268.5,232.0 269.0,232.0 269.5,232.0 270.0,232.0 270.5,232.0 271.0,232.0 271.5,232.0 272.0,232.0 272.6,232.0 273.1,232.0 273.6,232.0 274.1,232.0 274.6,232.0 275.1,232.0 275.6,232.0 276.1,232.0 276.7,232.0 277.2,232.0 277.7,232.0 278.2,232.0 278.7,232.0 279.2,232.0 279.7,232.0 280.3,232.0 280.8,232.0 281.3,232.0 281.8,232.0 282.3,232.0 282.8,232.0 283.3,232.0 283.8,232.0 284.4,232.0 284.9,232.0 285.4,232.0 285.9,232.0 286.4,232.0 286.9,232.0 287.4,232.0 287.9,232.0 288.5,232.0 289.0,232.0 289.5,232.0 290.0,232.0" class="dash2 c-blue-s"/><polyline points="34.0,174.8 34.5,174.5 35.0,174.0 35.5,173.5 36.1,172.8 36.6,172.1 37.1,171.2 37.6,170.3 38.1,169.4 38.6,168.4 39.1,167.4 39.6,166.4 40.2,165.3 40.7,164.3 41.2,163.2 41.7,162.1 42.2,161.1 42.7,160.0 43.2,158.9 43.7,157.9 44.3,156.9 44.8,155.9 45.3,154.9 45.8,153.9 46.3,152.9 46.8,152.0 47.3,151.1 47.9,150.2 48.4,149.3 48.9,148.5 49.4,147.7 49.9,146.9 50.4,146.1 50.9,145.4 51.4,144.6 52.0,143.9 52.5,143.3 53.0,142.6 53.5,142.0 54.0,141.4 54.5,140.8 55.0,140.2 55.5,139.7 56.1,139.1 56.6,138.6 57.1,138.1 57.6,137.7 58.1,137.2 58.6,136.8 59.1,136.4 59.7,136.0 60.2,135.6 60.7,135.2 61.2,134.8 61.7,134.5 62.2,134.2 62.7,133.9 63.2,133.6 63.8,133.3 64.3,133.0 64.8,132.7 65.3,132.5 65.8,132.2 66.3,132.0 66.8,131.8 67.3,131.6 67.9,131.4 68.4,131.2 68.9,131.0 69.4,130.8 69.9,130.6 70.4,130.5 70.9,130.3 71.5,130.2 72.0,130.0 72.5,129.9 73.0,129.8 73.5,129.6 74.0,129.5 74.5,129.4 75.0,129.3 75.6,129.2 76.1,129.1 76.6,129.0 77.1,128.9 77.6,128.8 78.1,128.7 78.6,128.7 79.1,128.6 79.7,128.5 80.2,128.4 80.7,128.4 81.2,128.3 81.7,128.3 82.2,128.2 82.7,128.1 83.3,128.1 83.8,128.0 84.3,128.0 84.8,128.0 85.3,127.9 85.8,127.9 86.3,127.8 86.8,127.8 87.4,127.8 87.9,127.7 88.4,127.7 88.9,127.7 89.4,127.6 89.9,127.6 90.4,127.6 90.9,127.6 91.5,127.5 92.0,127.5 92.5,127.5 93.0,127.5 93.5,127.5 94.0,127.5 94.5,127.4 95.1,127.4 95.6,127.4 96.1,127.4 96.6,127.4 97.1,127.4 97.6,127.4 98.1,127.4 98.6,127.4 99.2,127.4 99.7,127.4 100.2,127.4 100.7,127.4 101.2,127.4 101.7,127.4 102.2,127.4 102.7,127.4 103.3,127.4 103.8,127.4 104.3,127.4 104.8,127.4 105.3,127.5 105.8,127.5 106.3,127.5 106.8,127.5 107.4,127.6 107.9,127.6 108.4,127.6 108.9,127.7 109.4,127.7 109.9,127.8 110.4,127.8 111.0,127.9 111.5,127.9 112.0,128.0 112.5,128.1 113.0,128.1 113.5,128.2 114.0,128.3 114.5,128.4 115.1,128.5 115.6,128.6 116.1,128.7 116.6,128.9 117.1,129.0 117.6,129.2 118.1,129.3 118.6,129.5 119.2,129.7 119.7,129.9 120.2,130.1 120.7,130.3 121.2,130.6 121.7,130.8 122.2,131.1 122.8,131.4 123.3,131.7 123.8,132.1 124.3,132.4 124.8,132.8 125.3,133.2 125.8,133.6 126.3,134.0 126.9,134.5 127.4,135.0 127.9,135.5 128.4,136.0 128.9,136.6 129.4,137.2 129.9,137.8 130.4,138.4 131.0,139.1 131.5,139.8 132.0,140.5 132.5,141.2 133.0,142.0 133.5,142.7 134.0,143.5 134.6,144.4 135.1,145.2 135.6,146.0 136.1,146.9 136.6,147.8 137.1,148.7 137.6,149.6 138.1,150.5 138.7,151.4 139.2,152.4 139.7,153.3 140.2,154.3 140.7,155.2 141.2,156.2 141.7,157.1 142.2,158.1 142.8,159.0 143.3,160.0 143.8,160.9 144.3,161.9 144.8,162.8 145.3,163.7 145.8,164.6 146.4,165.6 146.9,166.5 147.4,167.3 147.9,168.2 148.4,169.1 148.9,169.9 149.4,170.8 149.9,171.6 150.5,172.4 151.0,173.2 151.5,174.0 152.0,174.7 152.5,175.5 153.0,176.2 153.5,176.9 154.0,177.6 154.6,178.3 155.1,178.9 155.6,179.6 156.1,180.2 156.6,180.8 157.1,181.4 157.6,182.0 158.2,182.6 158.7,183.1 159.2,183.7 159.7,184.2 160.2,184.7 160.7,185.2 161.2,185.7 161.7,186.2 162.3,186.7 162.8,187.1 163.3,187.5 163.8,188.0 164.3,188.4 164.8,188.8 165.3,189.2 165.8,189.6 166.4,190.0 166.9,190.4 167.4,190.7 167.9,191.1 168.4,191.5 168.9,191.8 169.4,192.2 170.0,192.5 170.5,192.9 171.0,193.2 171.5,193.5 172.0,193.9 172.5,194.2 173.0,194.6 173.5,194.9 174.1,195.3 174.6,195.6 175.1,196.0 175.6,196.3 176.1,196.7 176.6,197.0 177.1,197.4 177.6,197.8 178.2,198.2 178.7,198.6 179.2,198.9 179.7,199.3 180.2,199.8 180.7,200.2 181.2,200.6 181.8,201.0 182.3,201.5 182.8,201.9 183.3,202.4 183.8,202.8 184.3,203.3 184.8,203.8 185.3,204.3 185.9,204.8 186.4,205.3 186.9,205.8 187.4,206.3 187.9,206.8 188.4,207.3 188.9,207.8 189.4,208.3 190.0,208.8 190.5,209.3 191.0,209.9 191.5,210.4 192.0,210.9 192.5,211.4 193.0,211.9 193.6,212.4 194.1,213.0 194.6,213.5 195.1,214.0 195.6,214.4 196.1,214.9 196.6,215.4 197.1,215.9 197.7,216.4 198.2,216.8 198.7,217.3 199.2,217.7 199.7,218.2 200.2,218.6 200.7,219.0 201.2,219.4 201.8,219.8 202.3,220.2 202.8,220.6 203.3,221.0 203.8,221.4 204.3,221.7 204.8,222.1 205.4,222.4 205.9,222.8 206.4,223.1 206.9,223.4 207.4,223.7 207.9,224.0 208.4,224.3 208.9,224.6 209.5,224.9 210.0,225.1 210.5,225.4 211.0,225.6 211.5,225.9 212.0,226.1 212.5,226.3 213.0,226.6 213.6,226.8 214.1,227.0 214.6,227.2 215.1,227.4 215.6,227.5 216.1,227.7 216.6,227.9 217.2,228.1 217.7,228.2 218.2,228.4 218.7,228.5 219.2,228.7 219.7,228.8 220.2,228.9 220.7,229.1 221.3,229.2 221.8,229.3 222.3,229.4 222.8,229.5 223.3,229.6 223.8,229.7 224.3,229.8 224.8,229.9 225.4,230.0 225.9,230.1 226.4,230.2 226.9,230.2 227.4,230.3 227.9,230.4 228.4,230.5 228.9,230.5 229.5,230.6 230.0,230.7 230.5,230.7 231.0,230.8 231.5,230.8 232.0,230.9 232.5,230.9 233.1,231.0 233.6,231.0 234.1,231.1 234.6,231.1 235.1,231.1 235.6,231.2 236.1,231.2 236.6,231.2 237.2,231.3 237.7,231.3 238.2,231.3 238.7,231.4 239.2,231.4 239.7,231.4 240.2,231.5 240.7,231.5 241.3,231.5 241.8,231.5 242.3,231.5 242.8,231.6 243.3,231.6 243.8,231.6 244.3,231.6 244.9,231.6 245.4,231.7 245.9,231.7 246.4,231.7 246.9,231.7 247.4,231.7 247.9,231.7 248.4,231.7 249.0,231.8 249.5,231.8 250.0,231.8 250.5,231.8 251.0,231.8 251.5,231.8 252.0,231.8 252.5,231.8 253.1,231.8 253.6,231.8 254.1,231.8 254.6,231.9 255.1,231.9 255.6,231.9 256.1,231.9 256.7,231.9 257.2,231.9 257.7,231.9 258.2,231.9 258.7,231.9 259.2,231.9 259.7,231.9 260.2,231.9 260.8,231.9 261.3,231.9 261.8,231.9 262.3,231.9 262.8,231.9 263.3,231.9 263.8,231.9 264.3,231.9 264.9,231.9 265.4,231.9 265.9,231.9 266.4,232.0 266.9,232.0 267.4,232.0 267.9,232.0 268.5,232.0 269.0,232.0 269.5,232.0 270.0,232.0 270.5,232.0 271.0,232.0 271.5,232.0 272.0,232.0 272.6,232.0 273.1,232.0 273.6,232.0 274.1,232.0 274.6,232.0 275.1,232.0 275.6,232.0 276.1,232.0 276.7,232.0 277.2,232.0 277.7,232.0 278.2,232.0 278.7,232.0 279.2,232.0 279.7,232.0 280.3,232.0 280.8,232.0 281.3,232.0 281.8,232.0 282.3,232.0 282.8,232.0 283.3,232.0 283.8,232.0 284.4,232.0 284.9,232.0 285.4,232.0 285.9,232.0 286.4,232.0 286.9,232.0 287.4,232.0 287.9,232.0 288.5,232.0 289.0,232.0 289.5,232.0 290.0,232.0" class="c-move"/><text x="192.72" y="203.0" text-anchor="start" class="lbl c-blue-t" >blended goal</text><text x="14" y="175" text-anchor="middle" class="axl" transform="rotate(-90 14 175)">tongue height</text></svg>
+      <p>Where both gestures are on, the goal is a blend weighted by stiffness, so it leans toward the stiffer gesture B. Neighbouring sounds shape each other: this is coarticulation. Illustration.</p>
+    </figure>
+    <figure class="cbp">
+      <figcaption><b>(d) What the model learned</b></figcaption>
+      <svg viewBox="0 0 300 270" role="img" aria-label="Learned tongue-body targets of vowels and velar consonants" class="cbsvg"><line x1="48" y1="236" x2="288" y2="236" class="axis"/><line x1="48" y1="236" x2="48" y2="22" class="axis"/><line x1="91.6" y1="236" x2="91.6" y2="240" class="axis"/><text x="91.63636363636367" y="252" text-anchor="middle" class="tick" >5</text><line x1="200.7" y1="236" x2="200.7" y2="240" class="axis"/><text x="200.72727272727278" y="252" text-anchor="middle" class="tick" >6</text><line x1="44" y1="225.6" x2="48" y2="225.6" class="axis"/><text x="41" y="229.5609756097561" text-anchor="end" class="tick" >−1</text><line x1="44" y1="121.2" x2="48" y2="121.2" class="axis"/><text x="41" y="125.17073170731706" text-anchor="end" class="tick" >0</text><text x="168.00000000000006" y="267" text-anchor="middle" class="axl" >front ← tongue position (cm) → back</text><text x="20" y="129.0" text-anchor="middle" class="axl" transform="rotate(-90 20 129.0)">low ← height (cm) → high</text><circle cx="195.6" cy="203.2" r="3.2" fill="var(--blue)"/><text x="200.60000000000005" y="207.22146341463414" text-anchor="start" class="pt c-blue-t" >AA</text><circle cx="171.9" cy="186.1" r="3.2" fill="var(--blue)"/><text x="171.92727272727274" y="179.10146341463414" text-anchor="middle" class="pt c-blue-t" >AE</text><circle cx="134.9" cy="215.1" r="3.2" fill="var(--blue)"/><text x="129.9454545454546" y="219.1219512195122" text-anchor="end" class="pt c-blue-t" >AH</text><circle cx="123.9" cy="191.7" r="3.2" fill="var(--blue)"/><text x="123.92727272727278" y="184.73853658536586" text-anchor="middle" class="pt c-blue-t" >EH</text><circle cx="183.6" cy="200.2" r="3.2" fill="var(--blue)"/><text x="185.60000000000002" y="215.1941463414634" text-anchor="middle" class="pt c-blue-t" >ER</text><circle cx="153.4" cy="90.9" r="3.2" fill="var(--blue)"/><text x="157.38181818181818" y="85.89756097560974" text-anchor="start" class="pt c-blue-t" >EY</text><circle cx="139.9" cy="134.5" r="3.2" fill="var(--blue)"/><text x="134.8545454545455" y="138.53268292682924" text-anchor="end" class="pt c-blue-t" >IH</text><circle cx="146.4" cy="93.0" r="3.2" fill="var(--blue)"/><text x="141.4" y="96.98536585365852" text-anchor="end" class="pt c-blue-t" >IY</text><circle cx="264.2" cy="126.4" r="3.2" fill="var(--blue)"/><text x="264.21818181818185" y="119.39024390243901" text-anchor="middle" class="pt c-blue-t" >OW</text><circle cx="220.9" cy="155.2" r="3.2" fill="var(--blue)"/><text x="225.90909090909088" y="159.20195121951218" text-anchor="start" class="pt c-blue-t" >UH</text><circle cx="200.0" cy="100.9" r="3.2" fill="var(--blue)"/><text x="204.96363636363643" y="104.91902439024389" text-anchor="start" class="pt c-blue-t" >UW</text><circle cx="74.3" cy="50.1" r="3.2" fill="var(--or)"/><text x="69.29090909090915" y="54.08097560975608" text-anchor="end" class="pt c-or-t" >K</text><circle cx="87.6" cy="44.1" r="3.2" fill="var(--or)"/><text x="87.60000000000005" y="37.13073170731707" text-anchor="middle" class="pt c-or-t" >G</text><circle cx="172.9" cy="60.9" r="3.2" fill="var(--or)"/><text x="172.90909090909093" y="53.937560975609756" text-anchor="middle" class="pt c-or-t" >NG</text><text x="285.81818181818187" y="33.48292682926828" text-anchor="end" class="lbl c-or-t" >velar consonants</text></svg>
+      <p>The learned tongue-body target of each phoneme, real values from the trained codebook. Nobody told the model where sounds go: front vowels land forward of back vowels, open vowels low, and the velars K, G, NG highest, against the palate.</p>
+    </figure>
+  </div>
+  <div class="two" style="margin-top:26px;align-items:center">
+    <div>
+      <h3>The neural phase system</h3>
+      <p>The score predictor is the timing model. Reading, frame by frame, the phones and their durations, the pitch and loudness, and the speaker vector, it emits one token per gesture: the onset, offset and degree of each activation on lips, tongue tip, tongue body and jaw. It is first trained to imitate a teacher that hears the audio, then on the movement error through the frozen body. It runs at the receiver, so the gesture score costs no bits.</p>
+    </div>
+    <div class="plate" style="margin:0"><img src="img/fig3_phase.png" width="692" height="610" alt="Neural phase system: from phones, durations, pitch, loudness and the speaker vector, the score predictor writes one token per gesture, which sets the activations of the four task variables for the word cat."></div>
+  </div>
+  <h3 style="margin-top:26px">The codec: audio in, audio out, no text</h3>
+  <p>The sender needs audio alone: a phone recognizer and its alignment give phones and durations, analysis by synthesis gives prosody, and the nearest stored vector gives the voice. Context models and a range coder pack them into one packet. The receiver runs the score predictor, the dynamics and a HiFi-GAN renderer.</p>
+  <div class="plate"><img src="img/fig4_encdec.png" width="1513" height="877" alt="Encoder, decoder and training: at inference the sender needs audio alone and sends one packet at 91.1 bit/s plus optional speaker, source and residual codes; the receiver runs the score predictor, the codebook and body, and the renderer; training proceeds in three steps."></div>
+</div></section>
+
+<section class="band tint" id="results"><div class="w">
+  <h2>Strong at low bit rates, competitive above</h2>
+  <p class="lead">Against other gesture-based systems on 9,900 held-out sentences, with one recognizer and one scorer. The gesture columns compare the movement with the reference movement inverted from the recording.</p>
+  <div class="scroll"><table>
+    <thead><tr><th rowspan="2">system</th><th colspan="3" style="text-align:center">speech</th><th colspan="3" style="text-align:center">gestures (movement)</th></tr>
+    <tr><th>WER ↓</th><th>PER ↓</th><th>PQ ↑</th><th>r ↑</th><th>error ↓</th><th>place ↑</th></tr></thead>
+    <tbody id="t-main"></tbody>
+  </table></div>
+  <p class="cap">TADA is rule-based task dynamics (0.982), with a vocoder fine-tuned per row, pitch, loudness and a 300 bit/s residual from the target audio; CHIMERA is a rule-based physical-modeling synthesizer driven from text, so the rule systems are not on equal footing. r is the correlation per utterance and channel of the twelve movement channels at 50 Hz, error the normalized squared error, and place the share of stops and nasals whose named organ (lips, tongue tip or tongue dorsum) is the most constricted within the phone; the recording's row gives the place accuracy of the reference movement itself.</p>
+  <div class="two" style="margin-top:34px;align-items:center">
+    <div>
+      <h3>Program sparsity</h3>
+      <p>Word error rate against bit rate, every transmitted bit counted, including the motor program and side information. Lower left is better. Our architecture is the only system below 150 bit/s. With a narrow source code it is level with FocalCodec 50 Hz and SAC at 572 bit/s; with source and residual it reaches 5.89 %, below every codec up to 3 kbit/s except ReLMCodec. Triangles mark codecs above the plotted range.</p>
+      <p class="cap"><a href="#codecs">All codecs, a second test set, and test-clean against test-other →</a></p>
+    </div>
+    <div class="plate" style="margin:0"><img src="img/fig5_rate.png" width="704" height="668" alt="WER against bit rate for our three configurations and every other codec on the 9,900 test sentences."></div>
+  </div>
+</div></section>
+
+<section class="band" id="codecs"><div class="w">
+  <h2>Comparison with other codecs</h2>
+  <p class="lead">Every codec we could run, on the same 9,900 test sentences, with one recognizer and one scorer, sorted by bit rate. For the codecs the rate is the entropy of their codes; for ours it is every transmitted bit, side information included.</p>
+  <div class="scroll"><table class="wide">
+    <thead><tr><th>system</th><th>bit/s</th><th>WER [95 % CI] ↓</th><th>PER ↓</th><th>UTMOS ↑</th><th>SIM ↑</th><th>PESQ ↑</th><th>STOI ↑</th></tr></thead>
+    <tbody>
+<tr class="o"><td>ours, architecture</td><td>91.1</td><td>6.93 <span class="ci">[6.76, 7.11]</span></td><td>3.41</td><td>3.95</td><td>.870</td><td>1.19</td><td>.722</td></tr>
+<tr class=""><td>FocalCodec 12.5 Hz</td><td>159</td><td>13.65</td><td>7.27</td><td>4.15</td><td>.901</td><td>1.15</td><td>.777</td></tr>
+<tr class=""><td>Mimi, 2 layers</td><td>254</td><td>19.77 <span class="ci">[19.30, 20.27]</span></td><td>10.25</td><td>2.45</td><td>.780</td><td>1.23</td><td>.771</td></tr>
+<tr class=""><td>FocalCodec 25 Hz</td><td>319</td><td>7.59 <span class="ci">[7.39, 7.80]</span></td><td>4.17</td><td>4.05</td><td>.930</td><td>1.23</td><td>.834</td></tr>
+<tr class=""><td>Mimi, 3 layers</td><td>382</td><td>15.59 <span class="ci">[15.26, 15.95]</span></td><td>8.21</td><td>2.89</td><td>.868</td><td>1.46</td><td>.835</td></tr>
+<tr class=""><td>WavTokenizer small, 40 Hz</td><td>432</td><td>21.49 <span class="ci">[21.06, 21.93]</span></td><td>12.42</td><td>3.61</td><td>.900</td><td>1.57</td><td>.863</td></tr>
+<tr class=""><td>WavTokenizer unify, 40 Hz</td><td>476</td><td>18.01 <span class="ci">[17.67, 18.35]</span></td><td>10.01</td><td>3.68</td><td>.917</td><td>1.77</td><td>.876</td></tr>
+<tr class=""><td>SAC</td><td>488</td><td>6.33 <span class="ci">[6.11, 6.59]</span></td><td>3.56</td><td>4.25</td><td>.963</td><td>2.18</td><td>.907</td></tr>
+<tr class=""><td>SpeechTokenizer, 1 layer</td><td>489</td><td>13.20 <span class="ci">[12.87, 13.54]</span></td><td>6.67</td><td>1.27</td><td>.746</td><td>1.10</td><td>.647</td></tr>
+<tr class=""><td>Mimi, 4 layers</td><td>510</td><td>13.23 <span class="ci">[12.84, 13.66]</span></td><td>6.74</td><td>3.19</td><td>.898</td><td>1.68</td><td>.865</td></tr>
+<tr class="o st"><td>ours, + excitation *</td><td>572</td><td>6.39 <span class="ci">[6.21, 6.58]</span></td><td>3.47</td><td>3.90</td><td>.951</td><td>1.77</td><td>.875</td></tr>
+<tr class=""><td>FocalCodec 50 Hz</td><td>637</td><td>6.28 <span class="ci">[6.09, 6.46]</span></td><td>3.47</td><td>4.00</td><td>.948</td><td>1.35</td><td>.866</td></tr>
+<tr class=""><td>ReLMCodec</td><td>639</td><td>5.42 <span class="ci">[5.26, 5.59]</span></td><td>3.08</td><td>4.18</td><td>.959</td><td>2.27</td><td>.925</td></tr>
+<tr class=""><td>Mimi, 5 layers</td><td>640</td><td>11.46 <span class="ci">[11.13, 11.83]</span></td><td>5.81</td><td>3.39</td><td>.918</td><td>1.88</td><td>.884</td></tr>
+<tr class=""><td>FlexiCodec</td><td>652</td><td>6.43 <span class="ci">[6.24, 6.62]</span></td><td>3.62</td><td>4.17</td><td>.953</td><td>2.18</td><td>.913</td></tr>
+<tr class=""><td>BiCodec</td><td>710</td><td>6.84 <span class="ci">[6.66, 7.03]</span></td><td>3.82</td><td>4.18</td><td>.966</td><td>2.54</td><td>.929</td></tr>
+<tr class=""><td>X-codec2</td><td>772</td><td>6.51 <span class="ci">[6.32, 6.70]</span></td><td>3.58</td><td>4.11</td><td>.965</td><td>2.46</td><td>.927</td></tr>
+<tr class=""><td>BigCodec</td><td>1,025</td><td>6.99 <span class="ci">[6.80, 7.20]</span></td><td>3.90</td><td>4.15</td><td>.971</td><td>2.71</td><td>.944</td></tr>
+<tr class=""><td>Mimi, 8 layers</td><td>1,030</td><td>8.53 <span class="ci">[8.29, 8.80]</span></td><td>4.30</td><td>3.69</td><td>.947</td><td>2.31</td><td>.915</td></tr>
+<tr class=""><td>EnCodec 1.5 kbit/s</td><td>1,287</td><td>13.81 <span class="ci">[13.46, 14.18]</span></td><td>7.22</td><td>1.84</td><td>.888</td><td>1.64</td><td>.868</td></tr>
+<tr class=""><td>DAC 16 kHz, 3 layers</td><td>1,439</td><td>11.30</td><td>5.59</td><td>1.93</td><td>.888</td><td>1.26</td><td>.835</td></tr>
+<tr class="o st"><td>ours, + residual *</td><td>1,520</td><td>5.93 <span class="ci">[5.76, 6.11]</span></td><td>3.25</td><td>4.07</td><td>.965</td><td>2.46</td><td>.923</td></tr>
+<tr class="o"><td>ours, + excitation</td><td>1,718</td><td>6.15 <span class="ci">[5.96, 6.35]</span></td><td>3.33</td><td>3.89</td><td>.964</td><td>2.09</td><td>.914</td></tr>
+<tr class="o"><td>ours, + residual</td><td>2,009</td><td>5.89 <span class="ci">[5.72, 6.06]</span></td><td>3.23</td><td>4.07</td><td>.968</td><td>2.50</td><td>.929</td></tr>
+<tr class=""><td>EnCodec 3 kbit/s</td><td>2,637</td><td>6.76 <span class="ci">[6.58, 6.95]</span></td><td>3.47</td><td>2.74</td><td>.945</td><td>2.19</td><td>.918</td></tr>
+<tr class=""><td>DAC 16 kHz, 6 layers</td><td>2,930</td><td>6.56</td><td>3.26</td><td>3.14</td><td>.964</td><td>2.06</td><td>.927</td></tr>
+<tr class=""><td>SpeechTokenizer, 8 layers</td><td>3,645</td><td>6.16 <span class="ci">[5.97, 6.36]</span></td><td>3.31</td><td>4.00</td><td>.968</td><td>2.68</td><td>.933</td></tr>
+<tr class=""><td>EnCodec 6 kbit/s</td><td>5,339</td><td>5.67 <span class="ci">[5.50, 5.84]</span></td><td>3.02</td><td>3.39</td><td>.970</td><td>2.85</td><td>.950</td></tr>
+<tr class=""><td>DAC 16 kHz, 12 layers</td><td>5,920</td><td>5.34</td><td>2.92</td><td>4.08</td><td>.989</td><td>4.08</td><td>.980</td></tr>
+<tr class="gap"><td colspan="8"></td></tr>
+<tr class=""><td>SPARC resynthesis</td><td>dense</td><td>7.02</td><td>3.88</td><td>4.08</td><td>.961</td><td>1.93</td><td>.890</td></tr>
+<tr class=""><td>diffTLM resynthesis</td><td>dense</td><td>11.05 <span class="ci">[10.76, 11.38]</span></td><td>6.10</td><td>1.83</td><td>.907</td><td>1.42</td><td>.835</td></tr>
+<tr class=""><td>ARTI-6 resynthesis</td><td>dense</td><td>19.31 <span class="ci">[18.90, 19.73]</span></td><td>10.91</td><td>3.68</td><td>.928</td><td>1.08</td><td>.668</td></tr>
+    </tbody>
+  </table></div>
+  <p class="cap">Rows of ours in blue. * The same configuration with a narrower side code. The last block holds the articulatory resynthesis systems, which send dense articulatory trajectories at every frame and so have no counted rate; diffTLM and ARTI-6 were run as released. Intervals are 95 % over sentences; the FocalCodec 12.5 Hz, DAC and SPARC rows were read without one. PER is phone error rate, SIM speaker similarity to the recording.</p>
+
+  <h3 class="sub">Second test set: VCTK</h3>
+  <p class="lead">A fixed subset of VCTK 0.92: 2,725 utterances from 109 speakers (2.46 h), drawn before any system touched the audio. Nothing was tuned or fitted on it; the recognizer, scorer and text normalisation are those of the main test set, and each row was read once.</p>
+  <div class="scroll"><table class="wide">
+    <thead><tr><th>system</th><th>bit/s</th><th>WER [95 % CI] ↓</th><th>PER ↓</th><th>UTMOS ↑</th><th>SIM ↑</th><th>PESQ ↑</th><th>STOI ↑</th></tr></thead>
+    <tbody>
+<tr class=""><td>original recording</td><td>–</td><td>2.64 <span class="ci">[2.35, 2.93]</span></td><td>2.12</td><td>4.03</td><td>–</td><td>–</td><td>–</td></tr>
+<tr class="o"><td>ours, architecture</td><td>73.0</td><td>7.95 <span class="ci">[7.47, 8.43]</span></td><td>5.84</td><td>3.83</td><td>.800</td><td>1.23</td><td>.584</td></tr>
+<tr class=""><td>FocalCodec 12.5 Hz</td><td>154</td><td>11.68 <span class="ci">[10.98, 12.37]</span></td><td>8.93</td><td>4.13</td><td>.870</td><td>1.24</td><td>.719</td></tr>
+<tr class=""><td>Mimi, 2 layers</td><td>215</td><td>17.37 <span class="ci">[16.52, 18.25]</span></td><td>12.41</td><td>2.65</td><td>.709</td><td>1.34</td><td>.690</td></tr>
+<tr class=""><td>FocalCodec 25 Hz</td><td>310</td><td>5.14 <span class="ci">[4.71, 5.58]</span></td><td>4.23</td><td>4.06</td><td>.929</td><td>1.37</td><td>.773</td></tr>
+<tr class=""><td>Mimi, 3 layers</td><td>321</td><td>12.71 <span class="ci">[11.98, 13.41]</span></td><td>9.78</td><td>2.96</td><td>.822</td><td>1.51</td><td>.735</td></tr>
+<tr class=""><td>WavTokenizer small, 40 Hz</td><td>390</td><td>20.91 <span class="ci">[19.96, 21.85]</span></td><td>16.79</td><td>3.56</td><td>.864</td><td>1.66</td><td>.782</td></tr>
+<tr class=""><td>SpeechTokenizer, 1 layer</td><td>428</td><td>11.23 <span class="ci">[10.59, 11.87]</span></td><td>7.56</td><td>1.31</td><td>.705</td><td>1.21</td><td>.628</td></tr>
+<tr class=""><td>Mimi, 4 layers</td><td>433</td><td>10.47 <span class="ci">[9.84, 11.12]</span></td><td>7.78</td><td>3.22</td><td>.864</td><td>1.67</td><td>.759</td></tr>
+<tr class=""><td>WavTokenizer unify, 40 Hz</td><td>438</td><td>15.15 <span class="ci">[14.32, 15.99]</span></td><td>11.99</td><td>3.56</td><td>.900</td><td>1.81</td><td>.772</td></tr>
+<tr class=""><td>SAC</td><td>466</td><td>3.58 <span class="ci">[3.24, 3.93]</span></td><td>3.16</td><td>4.19</td><td>.957</td><td>2.17</td><td>.831</td></tr>
+<tr class=""><td>FlexiCodec</td><td>494</td><td>3.39 <span class="ci">[3.06, 3.72]</span></td><td>2.88</td><td>4.13</td><td>.932</td><td>2.14</td><td>.823</td></tr>
+<tr class=""><td>Mimi, 5 layers</td><td>544</td><td>8.60 <span class="ci">[8.03, 9.20]</span></td><td>6.54</td><td>3.39</td><td>.891</td><td>1.83</td><td>.779</td></tr>
+<tr class=""><td>ReLMCodec</td><td>601</td><td>2.73 <span class="ci">[2.44, 3.03]</span></td><td>2.46</td><td>4.16</td><td>.952</td><td>2.27</td><td>.854</td></tr>
+<tr class=""><td>FocalCodec 50 Hz</td><td>621</td><td>3.82 <span class="ci">[3.46, 4.18]</span></td><td>3.27</td><td>3.99</td><td>.947</td><td>1.50</td><td>.798</td></tr>
+<tr class=""><td>X-codec2</td><td>739</td><td>4.10 <span class="ci">[3.72, 4.48]</span></td><td>3.45</td><td>4.04</td><td>.957</td><td>2.43</td><td>.856</td></tr>
+<tr class=""><td>BiCodec</td><td>752</td><td>3.91 <span class="ci">[3.55, 4.26]</span></td><td>3.46</td><td>4.08</td><td>.965</td><td>2.68</td><td>.859</td></tr>
+<tr class=""><td>Mimi, 8 layers</td><td>886</td><td>5.62 <span class="ci">[5.17, 6.06]</span></td><td>4.48</td><td>3.62</td><td>.931</td><td>2.14</td><td>.806</td></tr>
+<tr class=""><td>BigCodec</td><td>995</td><td>4.34 <span class="ci">[3.97, 4.73]</span></td><td>3.86</td><td>4.03</td><td>.963</td><td>2.50</td><td>.871</td></tr>
+<tr class=""><td>EnCodec 1.5 kbit/s ‡</td><td>1,047</td><td>10.38 <span class="ci">[9.72, 11.07]</span></td><td>8.04</td><td>1.99</td><td>.874</td><td>1.71</td><td>.765</td></tr>
+<tr class=""><td>DAC 16 kHz, 3 layers †</td><td>1,340</td><td>10.36 <span class="ci">[9.66, 11.05]</span></td><td>8.21</td><td>1.91</td><td>.838</td><td>1.32</td><td>.773</td></tr>
+<tr class="o"><td>ours, + excitation</td><td>1,712</td><td>4.22 <span class="ci">[3.84, 4.60]</span></td><td>3.90</td><td>3.85</td><td>.930</td><td>1.92</td><td>.813</td></tr>
+<tr class="o"><td>ours, + residual</td><td>1,973</td><td>4.27 <span class="ci">[3.90, 4.64]</span></td><td>3.84</td><td>3.85</td><td>.931</td><td>1.92</td><td>.816</td></tr>
+<tr class=""><td>EnCodec 3 kbit/s ‡</td><td>2,149</td><td>4.39 <span class="ci">[3.98, 4.79]</span></td><td>3.30</td><td>2.80</td><td>.930</td><td>2.24</td><td>.810</td></tr>
+<tr class=""><td>DAC 16 kHz, 6 layers †</td><td>2,835</td><td>3.94 <span class="ci">[3.56, 4.32]</span></td><td>3.15</td><td>3.08</td><td>.950</td><td>2.02</td><td>.872</td></tr>
+<tr class=""><td>SpeechTokenizer, 8 layers</td><td>3,443</td><td>3.47 <span class="ci">[3.13, 3.81]</span></td><td>3.02</td><td>3.97</td><td>.963</td><td>2.63</td><td>.859</td></tr>
+<tr class=""><td>EnCodec 6 kbit/s ‡</td><td>4,364</td><td>3.16 <span class="ci">[2.83, 3.49]</span></td><td>2.46</td><td>3.32</td><td>.960</td><td>2.82</td><td>.849</td></tr>
+<tr class=""><td>DAC 16 kHz, 12 layers †</td><td>5,834</td><td>2.81 <span class="ci">[2.51, 3.11]</span></td><td>2.21</td><td>3.97</td><td>.987</td><td>4.01</td><td>.955</td></tr>
+<tr class=""><td>SPARC resynthesis</td><td>dense</td><td>4.61 <span class="ci">[4.20, 5.04]</span></td><td>3.99</td><td>4.05</td><td>.922</td><td>1.71</td><td>.763</td></tr>
+    </tbody>
+  </table></div>
+  <p class="cap">Sorted by bit rate, with the recording first and SPARC, which has no counted rate, last. Rates use the same rule as on the main test set: counted bits over the duration of the original audio. Our architecture sends fewer bits per second here (73.0 against 91.1) because there is less speech per second of audio in VCTK: 2.15 words per second against 3.04 on the main test set. † VCTK is in the training data of the DAC models. ‡ The EnCodec models were trained on the DNS Challenge clean speech, which contains a VCTK portion. SIM, PESQ and STOI are not shown for the recordings, whose reference is the same audio.</p>
+
+  <h3 class="sub">LibriTTS test-clean against LibriTTS test-other</h3>
+  <p class="lead">Does a codec keep working on harder speakers? Our test set is the official LibriTTS-R test set, which comes in two halves inherited from LibriSpeech: its authors ranked the speakers by the word error rate of a recognizer trained on another corpus (WSJ) and cut the list roughly in the middle. Speakers that were easier to recognize form <b>test-clean</b> (4,819 of our sentences, 39 speakers), the rest form <b>test-other</b> (5,081 sentences, 33 speakers). We did not make this split.</p>
+  <p class="lead">The last column is how many WER points a system loses from test-clean to test-other. The recording itself loses 3.09. Our architecture loses 3.04, the same: harder speakers cost it no more than they cost the recording. Every other codec below 800 bit/s loses more, from 3.20 (ReLMCodec) to 8.38 (FocalCodec 12.5 Hz); our two higher-rate configurations lose 3.91 and 3.74. WER in %, sorted by bit rate.</p>
+  <div class="scroll"><table class="narrow">
+    <thead><tr><th>system</th><th>bit/s</th><th>WER on test-clean</th><th>WER on test-other</th><th>test-other − test-clean</th></tr></thead>
+    <tbody>
+<tr class=""><td>original recording</td><td>–</td><td>3.71</td><td>6.80</td><td>+3.09</td></tr>
+<tr class="o"><td>ours, architecture</td><td>91.1</td><td>5.55</td><td>8.60</td><td>+3.04</td></tr>
+<tr class=""><td>FocalCodec 12.5 Hz</td><td>159</td><td>9.85</td><td>18.23</td><td>+8.38</td></tr>
+<tr class=""><td>FocalCodec 25 Hz</td><td>319</td><td>5.35</td><td>10.29</td><td>+4.94</td></tr>
+<tr class=""><td>SAC</td><td>488</td><td>4.37</td><td>8.70</td><td>+4.33</td></tr>
+<tr class=""><td>FocalCodec 50 Hz</td><td>637</td><td>4.44</td><td>8.49</td><td>+4.05</td></tr>
+<tr class=""><td>ReLMCodec</td><td>639</td><td>3.97</td><td>7.17</td><td>+3.20</td></tr>
+<tr class=""><td>BiCodec</td><td>710</td><td>4.86</td><td>9.23</td><td>+4.38</td></tr>
+<tr class=""><td>X-codec2</td><td>772</td><td>4.63</td><td>8.77</td><td>+4.14</td></tr>
+<tr class="o"><td>ours, + excitation</td><td>1,718</td><td>4.38</td><td>8.29</td><td>+3.91</td></tr>
+<tr class="o"><td>ours, + residual</td><td>2,009</td><td>4.20</td><td>7.93</td><td>+3.74</td></tr>
+<tr class=""><td>EnCodec 6 kbit/s</td><td>5,339</td><td>4.07</td><td>7.60</td><td>+3.53</td></tr>
+<tr class=""><td>DAC 16 kHz, 12 layers</td><td>5,920</td><td>3.87</td><td>7.12</td><td>+3.25</td></tr>
+<tr class=""><td>SPARC resynthesis</td><td>dense</td><td>4.86</td><td>9.61</td><td>+4.75</td></tr>
+    </tbody>
+  </table></div>
+
+</div></section>
+
+<section class="band" id="uses"><div class="w">
+  <h2>A program you can read and edit</h2>
+  <p class="lead">Because the code is a motor program, its parts mean something. All rows: the architecture at 91 bit/s, WER on the 9,900 test sentences (unedited 6.95 %).</p>
+  <div class="uses">
+    <div class="use"><h3>The words live in the program</h3><ul id="u-ctl"></ul><p>Shuffling the program across utterances destroys the words; the speaker stream does not carry them.</p></div>
+    <div class="use"><h3>Edit it, re-voice it, write it from text</h3><ul id="u-edit"></ul><p>Slower speech stays clear; permuting phone targets breaks it, as it should.</p></div>
+    <div class="use"><h3>Goals hold under external loads</h3><ul id="u-load"></ul><p>WER with the controller against springs alone. The body compensates for a held jaw, a bite block or a pushed lip.</p></div>
+  </div>
+  <div class="two" style="margin-top:34px;align-items:center">
+    <div>
+      <h3>One sentence under the bite block</h3>
+      <p>Executed jaw height (top) and lip aperture (bottom) without a load, with the controller, and with the springs alone. The bite block stops the jaw from closing in both loaded runs; the controller restores lip aperture where a lip gesture is active (blue bands mark labial consonants), while with the springs alone the lips stay apart.</p>
+    </div>
+    <div class="plate" style="margin:0"><img src="img/fig6_biteblock.png" width="719" height="684" alt="Jaw height and lip aperture over one test sentence under the bite block: no load, controller, springs alone."></div>
+  </div>
+</div></section>
+
+<section class="band tint" id="demo"><div class="w demo">
+  <div>
+    <h2>Interactive demo</h2>
+    <p>The same idea in a browser. Hear eight test sentences and three sung clips, watch the predicted tongue, lips and jaw in a side view of the vocal tract, read the gestural score that drives them, and put a weight, a pen, a band, gum or a hand on the articulators to hear the speech under load, with the controller on or off.</p>
+    <p style="color:var(--ink2);font-size:15px">The demo runs an earlier version of the codec than the paper's tables.</p>
+    <a class="btn on" href="demo/">Open the demo</a>
+  </div>
+  <a href="demo/" aria-label="Open the interactive demo"><img src="img/demo_preview.png" width="1106" height="355" alt="The demo: a side view of the vocal tract with a pen between the teeth, beside the player and the load buttons"></a>
+</div></section>
+
+<section class="band" id="bibtex"><div class="w">
+  <h2>BibTeX</h2>
+  <div class="rel"><pre id="bib">@inproceedings{anonymous2027dvtd,
+  title     = {Differentiable Vocal Tract Dynamics Elicit Capable Speech Representations},
+  author    = {Anonymous},
+  booktitle = {Under review at the International Conference on Machine Learning (ICML)},
+  year      = {2027}
+}</pre><button class="btn copy" id="cp" type="button">Copy</button></div>
+  <p class="cap" id="paper">Paper and code links will be added after the review period.<span id="code"></span></p>
+</div></section>
+
+<footer><div class="w">
+  Speech from LibriTTS-R (CC BY 4.0); singing in the demo from VocalSet (CC BY 4.0). Rival codecs were run from their public releases and scored with the same recognizer.
+</div></footer>
+
+<script>
+{
+const R=[['FocalCodec 12.5 Hz',159,13.65,4.15,.901,1.15,.777],['Mimi, 2 layers',254,19.77,2.45,.780,1.23,.771],['FocalCodec 25 Hz',319,7.59,4.05,.930,1.23,.834],['Mimi, 3 layers',382,15.59,2.89,.868,1.46,.835],['WavTokenizer small',432,21.49,3.61,.900,1.57,.863],['WavTokenizer unify',476,18.01,3.68,.917,1.77,.876],['SAC',488,6.33,4.25,.963,2.18,.907],['SpeechTokenizer, 1 layer',489,13.20,1.27,.746,1.10,.647],['Mimi, 4 layers',510,13.23,3.19,.898,1.68,.865],['FocalCodec 50 Hz',637,6.28,4.00,.948,1.35,.866],['ReLMCodec',639,5.42,4.18,.959,2.27,.925],['Mimi, 5 layers',640,11.46,3.39,.918,1.88,.884],['FlexiCodec',652,6.43,4.17,.953,2.18,.913],['BiCodec',710,6.84,4.18,.966,2.54,.929],['X-codec2',772,6.51,4.11,.965,2.46,.927],['BigCodec',1025,6.99,4.15,.971,2.71,.944],['Mimi, 8 layers',1030,8.53,3.69,.947,2.31,.915],['EnCodec 1.5 kbit/s',1287,13.81,1.84,.888,1.64,.868],['DAC 16 kHz, 3 layers',1439,11.30,1.93,.888,1.26,.835],['EnCodec 3 kbit/s',2637,6.76,2.74,.945,2.19,.918],['DAC 16 kHz, 6 layers',2930,6.56,3.14,.964,2.06,.927],['SpeechTokenizer, 8 layers',3645,6.16,4.00,.968,2.68,.933],['EnCodec 6 kbit/s',5339,5.67,3.39,.970,2.85,.950],['DAC 16 kHz, 12 layers',5920,5.34,4.08,.989,4.08,.980]];
+const O=[['ours, architecture',91.1,6.93,3.95,.870,1.19,.722,1],['ours, + excitation, narrower side code',572,6.39,3.90,.951,1.77,.875,0],['ours, + residual, narrower side code',1520,5.93,4.07,.965,2.46,.923,0],['ours, + excitation',1718,6.15,3.89,.964,2.09,.914,1],['ours, + residual',2009,5.89,4.07,.968,2.50,.929,1]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fr=n=>n>=1000?n.toLocaleString('en-US',{maximumFractionDigits:0}):String(n);
+const f3=v=>v<1?String(v.toFixed(3)).replace(/^0/,''):v.toFixed(2);
+/* hero chart */
+const box=document.getElementById('chart');
+const draw=()=>{const W=box.clientWidth,H=box.clientHeight,sm=W<520;const m={l:sm?40:52,r:sm?14:22,t:20,b:44};
+ const x0=Math.log10(60),x1=Math.log10(8000),y0=4.5,y1=10;
+ const X=r=>m.l+(Math.log10(r)-x0)/(x1-x0)*(W-m.l-m.r),Y=w=>m.t+(1-(Math.min(w,y1)-y0)/(y1-y0))*(H-m.t-m.b);
+ let s='';
+ for(const w of [5,6,7,8,9,10]){s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(w)}" y2="${Y(w)}" stroke="var(--line)"/><text x="${m.l-8}" y="${Y(w)+4}" text-anchor="end">${w}%</text>`}
+ for(const r of (sm?[100,1000]:[100,300,1000,3000])){s+=`<line x1="${X(r)}" x2="${X(r)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line)"/><text x="${X(r)}" y="${H-m.b+18}" text-anchor="middle">${r>=1000?r/1000+'k':r}</text>`}
+ s+=`<text x="${(m.l+W-m.r)/2}" y="${H-8}" text-anchor="middle">bit rate (bit/s, log scale)</text>`;
+ s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(5.11)}" y2="${Y(5.11)}" stroke="var(--ink2)" stroke-dasharray="4 4"/><text x="${m.l+6}" y="${Y(5.11)+16}">original recording 5.11%</text>`;
+ const lab=sm?{'SAC':[-6,16,'end'],'ReLMCodec':[-8,4,'end']}:{'SAC':[-9,5,'end'],'FocalCodec 25 Hz':[8,4,'start'],'ReLMCodec':[-8,4,'end'],'FocalCodec 50 Hz':[0,20,'middle'],'BigCodec':[0,-11,'middle'],'Mimi, 8 layers':[8,4,'start'],'EnCodec 3 kbit/s':[6,-9,'start'],'DAC 16 kHz, 12 layers':[-8,-7,'end'],'EnCodec 6 kbit/s':[0,-11,'end']};
+ for(const r of R){const cx=X(r[1]),cy=Y(r[2]);if(r[2]>y1){s+=`<path d="M${cx-5} ${cy+6}L${cx} ${cy-2}L${cx+5} ${cy+6}Z" fill="var(--grey)"/>`}else{s+=`<circle cx="${cx}" cy="${cy}" r="4.5" fill="var(--grey)"><title>${esc(r[0])}: ${fr(r[1])} bit/s, ${r[2]}%</title></circle>`}
+  const L=lab[r[0]];if(L)s+=`<text x="${cx+L[0]}" y="${cy+L[1]}" text-anchor="${L[2]}">${esc(r[0].replace(' 16 kHz',''))}</text>`}
+ const main=O.filter(o=>o[7]);s+=`<polyline points="${main.map(o=>X(o[1])+','+Y(o[2])).join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>`;
+ for(const o of O){s+=o[7]?`<circle cx="${X(o[1])}" cy="${Y(o[2])}" r="7" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"><title>${esc(o[0])}: ${fr(o[1])} bit/s, ${o[2]}%</title></circle>`:`<circle cx="${X(o[1])}" cy="${Y(o[2])}" r="5.5" fill="var(--bg)" stroke="var(--blue)" stroke-width="2.2"><title>${esc(o[0])}: ${fr(o[1])} bit/s, ${o[2]}%</title></circle>`}
+ s+=`<text class="ours" x="${X(91.1)+11}" y="${Y(6.93)-10}">ours, 91 bit/s</text>`;
+ if(!sm)s+=`<text class="ours" x="${X(2009)}" y="${Y(5.89)+24}" text-anchor="middle">+ residual</text><text class="ours" x="${X(1718)-12}" y="${Y(6.15)-10}" text-anchor="end">+ excitation</text>`;
+ box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`};
+const roChart=new ResizeObserver(draw);roChart.observe(box);
+/* tables */
+const main=[['original recording','5.11','2.85','7.26','–','–','68.1'],['TADA, own timing','76.8','50.7','5.22','.184','.997','52.1'],['TADA, onsets given','15.2','7.9','6.83','.346','.863','71.8'],['CHIMERA','23.8','11.9','5.67','–','–','–'],['sep','ours (one movement for all three configurations)'],['architecture, 91.1 bit/s','6.93','3.41','7.19','.912','.189','68.1','o'],['+ excitation, 1,718 bit/s','6.15','3.33','7.20','.912','.189','68.1','o'],['+ residual, 2,009 bit/s','5.89','3.23','7.23','.912','.189','68.1','o']];
+document.getElementById('t-main').innerHTML=main.map(r=>r[0]==='sep'?`<tr class="sep"><td colspan="7">${esc(r[1])}</td></tr>`:`<tr class="${r[7]||''}">${r.slice(0,7).map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+const li=(a)=>a.map(([k,v])=>`<li><span>${esc(k)}</span><span>${esc(v)}</span></li>`).join('');
+document.getElementById('u-ctl').innerHTML=li([['full model','6.95 %'],['speaker shuffled','7.08 %'],['excitation zeroed','12.2 %'],['movement zeroed','35.9 %'],['program shuffled','118.8 %']]);
+document.getElementById('u-edit').innerHTML=li([['donor voice index','7.18 %'],['duration × 1.25','6.74 %'],['vowel degree halved','7.58 %'],['phone targets permuted','75.1 %'],['from text, true timing','6.30 %'],['from text, predicted timing and prosody','7.75 %']]);
+document.getElementById('u-load').innerHTML=li([['jaw held 160 ms','7.01 vs 7.02'],['bite block','6.99 vs 7.27'],['lip pulled down','6.98 vs 20.9'],['chin on table','7.00 vs 29.0'],['jaw pushed up','7.00 vs 49.4']]);
+/* audio */
+const G=[['Below 1 kbit/s',['orig','ours_arch','focal25','sac','ours_exc572','focal50','relm','flexi','bicodec','xcodec2']],['About 1 to 3 kbit/s',['bigcodec','mimi8','ours_exc','ours_res','encodec3','dac6']],['Articulatory resynthesis and high rates',['sparc','stok','encodec6','dac12']]];
+const S={orig:['Original recording','–','5.11'],ours_arch:['Ours, architecture','91','6.93',1],ours_exc572:['Ours, + excitation (narrow)','572','6.39',1],ours_exc:['Ours, + excitation','1,718','6.15',1],ours_res:['Ours, + residual','2,009','5.89',1],focal25:['FocalCodec 25 Hz','319','7.59'],sac:['SAC','488','6.33'],focal50:['FocalCodec 50 Hz','637','6.28'],relm:['ReLMCodec','639','5.42'],flexi:['FlexiCodec','652','6.43'],bicodec:['BiCodec','710','6.84'],xcodec2:['X-codec2','772','6.51'],bigcodec:['BigCodec','1,025','6.99'],mimi8:['Mimi, 8 layers','1,030','8.53'],encodec3:['EnCodec 3 kbit/s','2,637','6.76'],dac6:['DAC, 6 layers','2,930','6.56'],sparc:['SPARC resynthesis','dense','7.02'],stok:['SpeechTokenizer','3,645','6.16'],encodec6:['EnCodec 6 kbit/s','5,339','5.67'],dac12:['DAC, 12 layers','5,920','5.34']};
+const play='<svg viewBox="0 0 14 14"><path d="M3 1.5v11l9.5-5.5z"/></svg>',pause='<svg viewBox="0 0 14 14"><path d="M3 2h3v10H3zM8 2h3v10H8z"/></svg>';
+const au=new Audio();let cur=null,man=null,ui=0;
+const stop=()=>{au.pause();if(cur){cur.classList.remove('playing');cur.querySelector('.play').innerHTML=play;cur=null}};
+au.addEventListener('ended',stop);
+au.addEventListener('timeupdate',()=>{if(cur&&au.duration)cur.querySelector('.bar i').style.width=(au.currentTime/au.duration*100)+'%'});
+const render=()=>{const A=document.getElementById('audio');stop();
+ if(!man){A.innerHTML='<div class="note">Audio samples are being exported from the test-set decodes and will appear here: the same sentences for the original, our three configurations and every codec listed in the table.</div>';document.getElementById('tx').textContent='';return}
+ const u=man.utts[ui];document.getElementById('tx').innerHTML=`“${esc(u.text)}”<small>speaker ${esc(u.speaker)} · ${Number(u.dur).toFixed(1)} s</small>`;
+ A.innerHTML='<div class="lst">'+G.map(([t,ks])=>{const rows=ks.filter(k=>man.systems[k]&&man.systems[k].found!==false);if(!rows.length)return'';return`<div class="grp"><h3>${esc(t)}</h3>`+rows.map(k=>{const s=S[k]||[k,'',''];return`<div class="row${s[3]?' ours':''}" data-k="${esc(k)}"><button class="play" type="button" aria-label="Play ${esc(s[0])}">${play}</button><div class="nm">${esc(s[0])}<small>${esc(s[1])}${s[1]==='–'||s[1]==='dense'?'':' bit/s'} · WER ${esc(s[2])} %</small></div><div class="rt"></div><div class="bar"><i></i></div></div>`}).join('')+'</div>'}).join('')+'</div>'};
+document.getElementById('audio').addEventListener('click',e=>{const b=e.target.closest('.play');if(!b)return;const row=b.closest('.row');
+ if(cur===row){stop();return}stop();au.src=`audio/${encodeURIComponent(man.utts[ui].id)}/${encodeURIComponent(row.dataset.k)}.mp3`;
+ au.play().then(()=>{cur=row;row.classList.add('playing');b.innerHTML=pause}).catch(()=>{row.querySelector('.rt').textContent='could not play'})});
+const chips=document.getElementById('chips');
+chips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ui=+b.dataset.i;[...chips.children].forEach(c=>c.setAttribute('aria-pressed',c===b));render()});
+fetch('manifest.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.utts&&j.utts.length){man=j;chips.innerHTML=j.utts.map((u,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}" title="${esc(u.text)}">${i+1}. ${esc(String(u.text).split(' ').slice(0,4).join(' '))}…</button>`).join('')}render()}).catch(()=>render());
+/* copy */
+document.getElementById('cp').addEventListener('click',e=>{navigator.clipboard.writeText(document.getElementById('bib').textContent).then(()=>{e.target.textContent='Copied'},()=>{e.target.textContent='Select and copy'})});
+}
+</script>
+</body>
+</html>

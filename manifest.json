@@ -1,0 +1,115 @@
+{
+ "utts": [
+  {
+   "id": "4992_41806_000029_000000",
+   "speaker": "4992 (F)",
+   "dur": 6.36,
+   "text": "\"Thank you, Mr. Popham!\" said Mrs. Carey, her eyes twinkling as she looked at the laughing children."
+  },
+  {
+   "id": "8230_279154_000008_000000",
+   "speaker": "8230 (M)",
+   "dur": 8.28,
+   "text": "In the second place, images without beliefs are insufficient to constitute memory; and habits are still more insufficient."
+  },
+  {
+   "id": "7018_75789_000001_000004",
+   "speaker": "7018 (M)",
+   "dur": 8.76,
+   "text": "Lastly I lashed a piece of wood on either side, to serve me as oars; and launched it, and embarking, did according to the saying of the poet,"
+  },
+  {
+   "id": "2830_3979_000023_000000",
+   "speaker": "2830 (M)",
+   "dur": 5.24,
+   "text": "Glory to God in the highest, And on earth peace, Good will to men."
+  },
+  {
+   "id": "3997_180294_000065_000001",
+   "speaker": "3997 (F)",
+   "dur": 5.08,
+   "text": "The count will be coming back, and there is nothing to be gained by his finding you here.\""
+  },
+  {
+   "id": "121_127105_000036_000003",
+   "speaker": "121 (F)",
+   "dur": 5.68,
+   "text": "From our end of the great brown hall we heard his step on the stair; whereupon Mrs. Griffin spoke."
+  },
+  {
+   "id": "1995_1837_000010_000005",
+   "speaker": "1995 (F)",
+   "dur": 5.04,
+   "text": "To her all things meant something--nothing was aimless, nothing merely happened."
+  },
+  {
+   "id": "7127_75947_000065_000000",
+   "speaker": "7127 (M)",
+   "dur": 7.32,
+   "text": "The two young men approached still closer, conversing in animated tones. \"She was here just now,\" said the count."
+  }
+ ],
+ "systems": {
+  "orig": {
+   "found": true
+  },
+  "ours_arch": {
+   "found": true
+  },
+  "ours_exc572": {
+   "found": true
+  },
+  "ours_exc": {
+   "found": true
+  },
+  "ours_res": {
+   "found": true
+  },
+  "focal25": {
+   "found": true
+  },
+  "sac": {
+   "found": true
+  },
+  "focal50": {
+   "found": true
+  },
+  "relm": {
+   "found": true
+  },
+  "flexi": {
+   "found": true
+  },
+  "bicodec": {
+   "found": true
+  },
+  "xcodec2": {
+   "found": true
+  },
+  "bigcodec": {
+   "found": true
+  },
+  "mimi8": {
+   "found": true
+  },
+  "encodec3": {
+   "found": true
+  },
+  "dac6": {
+   "found": true
+  },
+  "sparc": {
+   "found": true
+  },
+  "stok": {
+   "found": true
+  },
+  "encodec6": {
+   "found": true
+  },
+  "dac12": {
+   "found": true
+  }
+ },
+ "selection": "LibriTTS-R test utterances present for every system, 4-9 s, zero word errors for the original, the architecture and the + residual configuration; shuffled with seed 0; one per speaker, 4 female and 4 male. Loudness-normalised, mono 16 kHz MP3 at 48 kbit/s."
+}
