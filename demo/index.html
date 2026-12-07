@@ -1,155 +1,225 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Interactive demo · Differentiable Vocal Tract Dynamics</title>
-<meta name="description" content="Hear a recording, watch the tongue, lips and jaw our model predicts for it, read the gestural score, and hear the speech under a load on the articulators.">
+<meta name="description" content="Hear a recording and watch our model reconstruct its articulation on a robot head.">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>if(window.self!==window.top)document.documentElement.classList.add("embed")</script>
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
 <style>
-:root{color-scheme:light dark;
-  --bg:light-dark(#ffffff,#0f1318);--ink:light-dark(#151a21,#e6eaef);--ink2:light-dark(#4a535f,#a3adb9);--ink3:light-dark(#6b7480,#7d8794);
-  --line:light-dark(#dfe3e8,#262e38);--line2:light-dark(#eceff2,#1c232b);--soft:light-dark(#f3f6f9,#161c23);--panel:light-dark(#ffffff,#121820);
-  --blue:light-dark(#0b62a8,#5aa7ec);--ok:light-dark(#11906a,#3fc498);--warn:light-dark(#b4471a,#f08c4a);
-  --c-lips:light-dark(#c0508a,#e27fb2);--c-tt:light-dark(#d4621a,#f08c4a);--c-tb:light-dark(#b8402e,#ff7a66);--c-jaw:light-dark(#0b62a8,#5aa7ec);
-  --c-vel:light-dark(#7a5bc4,#a98bff);--c-glo:light-dark(#11906a,#3fc498);--c-pitch:light-dark(#5f6f7a,#9fb0ba);
-  --a-skin:light-dark(#f3e7de,#3a302b);--a-skin-edge:light-dark(#b79f8d,#8c7566);--a-air:light-dark(#ffffff,#0b1114);--a-bone:light-dark(#ece4d4,#cfc6b4);
-  --a-bone-edge:light-dark(#a39a87,#8d8573);--a-tongue:light-dark(#e59c94,#d98379);--a-tongue-edge:light-dark(#af625a,#f0a59c);--a-lip:light-dark(#dd978d,#cc7c73);
-  --a-soft:light-dark(#efcdc5,#a9827b);--a-soft-edge:light-dark(#b08177,#d6aaa2);--a-tooth:light-dark(#ffffff,#f2f2f2);--a-tooth-edge:light-dark(#8f8f8f,#9a9a9a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:64px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
-button,select,input{font:inherit;color:inherit}
-button,select{cursor:pointer}button:disabled{cursor:default}
-:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
-a{color:var(--blue);text-underline-offset:3px}
-h1,h2{font-family:"Inter Tight",Inter,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.12;margin:0}
-h1{font-size:clamp(28px,3.6vw,40px);font-weight:700}
-h2{font-size:19px;font-weight:600}
-.mono{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
-.w{max-width:1320px;margin:0 auto;padding:0 max(16px,4vw)}
-nav.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-nav.top .w{display:flex;gap:4px 18px;align-items:center;min-height:52px;flex-wrap:wrap}
-nav.top b{font:600 15px "Inter Tight",sans-serif;margin-right:auto}
-nav.top a{font-size:14px;color:var(--ink2);text-decoration:none;padding:6px 0}
-nav.top a:hover{color:var(--blue)}
-header{padding:clamp(22px,3vw,40px) 0 4px}
-.lead{font-size:17px;color:var(--ink2);max-width:70ch;margin:10px 0 0}
-.note{font-size:14px;color:var(--ink3);margin:6px 0 0}
-.bench{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);gap:20px clamp(22px,3vw,48px);padding:22px 0 10px;align-items:start}
-.stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--a-air);aspect-ratio:1.15;max-height:74vh;width:100%}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.stage .lbl{position:absolute;top:12px;left:14px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
-.legend{position:absolute;left:14px;bottom:12px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--ink2);background:color-mix(in srgb,var(--a-air) 85%,transparent);padding:4px 8px;border-radius:8px}
-.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0;border:1.5px solid #fff;box-shadow:0 0 0 1px var(--line)}
-.loadtag{position:absolute;top:10px;right:12px;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--ink);color:var(--bg)}
-.rack{display:grid;gap:18px;min-width:0}
-.card{border-top:1px solid var(--line);padding-top:14px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.tabs{display:flex;gap:2px;background:var(--soft);padding:3px;border-radius:999px}
-.tabs button{font-size:13px;font-weight:500;padding:6px 14px;border:0;border-radius:999px;background:transparent;color:var(--ink2)}
-.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.pick{position:relative;border:1px solid var(--line);border-radius:8px;padding:5px 10px;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink2)}
-.pick select{position:absolute;inset:0;opacity:0;width:100%;height:100%}
-.pick:focus-within{outline:2px solid var(--blue);outline-offset:2px}
-.say{font:500 clamp(22px,1.9vw,30px)/1.25 "Inter Tight",Inter,sans-serif;letter-spacing:-.015em;margin:14px 0 12px;min-height:1.3em;text-wrap:pretty}
-.say .w2.now{color:var(--blue)}.say .w2.done{color:var(--ink3)}
-.transport{display:flex;align-items:center;gap:12px}
-.play{width:44px;height:44px;flex:0 0 44px;border:0;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center}
-.play svg{width:18px;height:18px;fill:currentColor}
-.timeline{flex:1;min-width:0}.timeline input{display:block;width:100%;margin:0;accent-color:var(--blue)}
-.timing{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--ink2);margin-top:2px}
-#playcap:not(:empty){font-size:13px;color:var(--warn);padding-top:6px}
-.who{font-size:12px;color:var(--ink3);margin-top:8px}
-.switch{display:flex;align-items:center;gap:7px;font-size:13px;border:0;background:transparent;padding:4px 0;color:var(--ink2)}
-.track{width:28px;height:16px;position:relative;border-radius:9px;background:var(--ink3)}
-.track::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--bg)}
-.switch[aria-checked=true] .track{background:var(--ok)}.switch[aria-checked=true] .track::after{left:14px}.switch:disabled{opacity:.5}
-.switch:disabled .track{background:var(--ink3)}
-.shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0 10px}
-.tok{display:grid;justify-items:center;gap:4px;font-size:12px;color:var(--ink2);border:0;background:none;padding:0}
-.disc{display:grid;place-items:center;width:100%;max-width:56px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
-.disc svg{width:32px;height:32px}
-.tok:hover .disc,.tok[aria-pressed=true] .disc{border-color:var(--blue)}
-.tok[aria-pressed=true] .disc{box-shadow:inset 0 0 0 1px var(--blue)}
-.tok[aria-pressed=true]{color:var(--ink)}
-.heard{font-size:14px;color:var(--ink2);line-height:1.5}.heard q{color:var(--ink)}
-.help{font-size:13px;color:var(--ink3);margin:8px 0 0}
-.score{border-top:1px solid var(--line);padding:18px 0 8px;margin-top:8px}
-.score .row{flex-wrap:wrap;align-items:baseline}
-.plan{font-size:13px;color:var(--ink2)}.plan b{color:var(--blue);font-weight:500;margin:0 4px}
-.scorebox{position:relative;overflow-x:auto;border-block:1px solid var(--line2);background:var(--panel);margin-top:12px}
-.scorebox canvas{display:block;min-width:560px;width:100%;height:300px;cursor:crosshair}
-.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font:12px/1.4 ui-monospace,Menlo,monospace;padding:6px 8px;border-radius:6px;z-index:3;max-width:320px}
-.scorefoot{display:flex;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--ink2)}
-footer{border-top:1px solid var(--line);margin-top:26px;padding:16px 0 28px;color:var(--ink3);font-size:13px}
-[hidden]{display:none!important}
-@media(max-width:860px){.bench{grid-template-columns:minmax(0,1fr)}.stage{aspect-ratio:1.05}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+:root {
+  --bg: #faf9f6; --surface: #f1f0ea; --panel: #fffefa; --ink: #232923; --ink-2: #505950; --ink-3: #636b63; --line: #d6d6cb; --line-2: #e4e4da;
+  --accent: #ab482c; --accent-ink: #ffffff; --blue: #2c69cc; --ok: #1f8a6a; --warn: #c2410c;
+  --stage-a: #ffffff; --stage-b: #efeee8; --shadow: rgba(20, 32, 38, 0.10);
+  --c-lips: #d4466a; --c-tt: #e2832a; --c-tb: #c2412f; --c-jaw: #2c69cc; --c-vel: #8562d0; --c-glo: #1d9a7d; --c-pitch: #5f6f7a;
+  --a-skin: #f3e7de; --a-skin-edge: #b79f8d; --a-air: #ffffff; --a-bone: #ece4d4; --a-bone-edge: #a39a87; --a-tongue: #e59c94;
+  --a-tongue-edge: #af625a; --a-lip: #dd978d; --a-soft: #efcdc5; --a-soft-edge: #b08177; --a-tooth: #ffffff; --a-tooth-edge: #8f8f8f;
+  --rim: #7fb2ff;
+  --f-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Geist", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "Geist Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  --r: 14px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0c1215; --surface: #10181c; --panel: #141e23; --ink: #e3ebef; --ink-2: #9aabb4; --ink-3: #6d7f89; --line: #243238; --line-2: #1b262b;
+  --accent: #ff874d; --accent-ink: #1b0b03; --blue: #6c9eff; --ok: #4fd1a5; --warn: #ff9d6b;
+  --stage-a: #33404a; --stage-b: #080c0e; --shadow: rgba(0, 0, 0, 0.45);
+  --c-lips: #ff6f91; --c-tt: #ffa04d; --c-tb: #ff6a55; --c-jaw: #6c9eff; --c-vel: #a98bff; --c-glo: #3fd3a9; --c-pitch: #9fb0ba;
+  --a-skin: #3a302b; --a-skin-edge: #8c7566; --a-air: #0b1114; --a-bone: #cfc6b4; --a-bone-edge: #8d8573; --a-tongue: #d98379;
+  --a-tongue-edge: #f0a59c; --a-lip: #cc7c73; --a-soft: #a9827b; --a-soft-edge: #d6aaa2; --a-tooth: #f2f2f2; --a-tooth-edge: #9a9a9a;
+  --rim: #8fbfff; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0c1215; --surface: #10181c; --panel: #141e23; --ink: #e3ebef; --ink-2: #9aabb4; --ink-3: #6d7f89; --line: #243238; --line-2: #1b262b;
+  --accent: #ff874d; --accent-ink: #1b0b03; --blue: #6c9eff; --ok: #4fd1a5; --warn: #ff9d6b;
+  --stage-a: #33404a; --stage-b: #080c0e; --shadow: rgba(0, 0, 0, 0.45);
+  --c-lips: #ff6f91; --c-tt: #ffa04d; --c-tb: #ff6a55; --c-jaw: #6c9eff; --c-vel: #a98bff; --c-glo: #3fd3a9; --c-pitch: #9fb0ba;
+  --a-skin: #3a302b; --a-skin-edge: #8c7566; --a-air: #0b1114; --a-bone: #cfc6b4; --a-bone-edge: #8d8573; --a-tongue: #d98379;
+  --a-tongue-edge: #f0a59c; --a-lip: #cc7c73; --a-soft: #a9827b; --a-soft-edge: #d6aaa2; --a-tooth: #f2f2f2; --a-tooth-edge: #9a9a9a;
+  --rim: #8fbfff; color-scheme: dark }
+
+html {scroll-behavior:smooth}
+*, *::before, *::after {box-sizing:border-box}
+body {margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);-webkit-font-smoothing:antialiased}
+button,select,input {font:inherit;color:inherit}
+button,select {cursor:pointer}
+button:disabled {cursor:default}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+button {touch-action:manipulation}
+a {color:inherit;text-underline-offset:4px}
+.wrap {max-width:1540px;margin:auto;padding:0 clamp(16px,3.4vw,58px)}
+.mono,.eyebrow,.time,.clip-no,.joints,.tag {font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.eyebrow {font-size:10px;letter-spacing:.115em;text-transform:uppercase;color:var(--ink-2)}
+.top {display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:68px;border-bottom:1px solid var(--line)}
+.brand {display:flex;align-items:center;gap:11px}
+.brand img {width:25px;height:25px;border-radius:5px}
+.brand h1 {margin:0;font:600 21px/1 var(--f-display);letter-spacing:-.045em}
+.top nav a {font-size:12px;text-decoration:none;color:var(--ink-2)}
+.top nav a:hover {color:var(--accent)}
+.bench {display:grid;grid-template-columns:minmax(0,1.72fr) minmax(320px,1fr);grid-template-areas:"stage rack" "score score";
+  gap:20px clamp(24px,3.6vw,62px);padding:28px 0 22px;align-items:start}
+.stage {grid-area:stage;align-self:stretch;min-width:0;position:relative;isolation:isolate;height:clamp(515px,68vh,780px);min-height:100%;
+  border-radius:18px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(ellipse at 47% 36%,var(--stage-a) 24%,var(--stage-b) 100%)}
+.gl {display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.gl:active {cursor:grabbing}
+.tl,.tr {position:absolute;top:15px;z-index:3;display:flex;gap:5px;align-items:center}
+.tl {left:15px}.tr {right:15px}
+.seg,.chip,.explode {border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 91%,transparent);backdrop-filter:blur(7px)}
+.seg {padding:3px;display:flex;border-radius:20px}
+.seg button,.chip {font-size:12px;line-height:1.25;white-space:nowrap}
+.seg button {padding:6px 11px;border:0;border-radius:15px;background:transparent;color:var(--ink-2)}
+.seg button[aria-pressed="true"] {background:var(--ink);color:var(--bg)}
+.chip {border-radius:16px;min-height:31px;padding:5px 10px;color:var(--ink-2)}
+.chip[aria-pressed="true"] {border-color:color-mix(in srgb,var(--ink-2) 58%,var(--line))}
+#reset-btn {width:32px;padding:4px;font:20px/1 system-ui}
+.flat {position:absolute;bottom:15px;left:15px;z-index:2;width:clamp(118px,23%,180px);border:1px solid var(--line);
+  background:var(--a-air);border-radius:10px;overflow:hidden;box-shadow:0 3px 12px #15201a0a;pointer-events:none}
+.flat canvas {width:100%;aspect-ratio:1.08;display:block;margin-top:19px;object-fit:contain}
+.flat .eyebrow {position:absolute;top:9px;left:11px;font-size:9px;line-height:1;white-space:nowrap;letter-spacing:.06em}
+.joints {position:absolute;bottom:19px;right:17px;display:grid;grid-template-columns:auto auto;gap:1px 10px;
+  font-size:10px;color:var(--ink-2);padding:6px 8px;border-radius:6px;background:color-mix(in srgb,var(--stage-b) 84%,transparent);pointer-events:none}
+.joints b {font-weight:500;text-align:right}.joints .j5 {color:var(--ink);font-weight:600}
+.tags {position:absolute;inset:0;pointer-events:none;z-index:2}.tag {position:absolute;transform:translate(-50%,-50%);font-size:10px;padding:2px 5px;border-radius:4px;background:var(--panel);border:1px solid var(--line)}.tag.j {color:white;background:var(--blue)}.tag.j.o {background:var(--accent)}
+.explode {position:absolute;bottom:17px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:5px 10px;border-radius:20px;font-size:11px;z-index:3;white-space:nowrap}
+.explode input {width:min(14vw,140px);accent-color:var(--accent)}
+.hint,.loading {position:absolute;left:50%;top:54px;transform:translateX(-50%);padding:4px 9px;border-radius:16px;background:var(--panel);font-size:12px;z-index:5}.hint.gone {opacity:0;pointer-events:none}.loading {top:45%}
+.rack {grid-area:rack;min-width:0;display:grid;gap:19px}
+.player-card,.loadcard {padding-top:15px;border-top:1px solid var(--line)}
+.player-head,.clip-picker,.tabs,.transport,.shelfhead,.scorehead,.plan {display:flex;align-items:center}
+.player-head,.shelfhead {justify-content:space-between;gap:8px}
+.tabs {gap:2px;background:var(--surface);padding:3px;border-radius:20px}
+.tabs button {font-size:12px;font-weight:500;padding:6px 13px;line-height:1.3;border-radius:17px;border:0;background:transparent;color:var(--ink-2)}
+.tabs button[aria-pressed="true"] {background:var(--ink);color:var(--bg)}
+.clip-picker {position:relative;border:1px solid var(--line);border-radius:6px;padding:5px 8px;gap:8px}
+.clip-picker select {position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.clip-picker:focus-within {outline:2px solid var(--accent);outline-offset:2px}
+.clip-no {font-size:10px;color:var(--ink-2)}.chevron {font-size:10px}
+.say {font:400 clamp(24px,2.1vw,36px)/1.15 'Instrument Serif',Georgia,serif;letter-spacing:-.015em;
+  text-wrap:pretty;margin:15px 0 12px;min-height:1.2em}
+.say .w.now {color:var(--accent)}.say .w.done {color:var(--ink-2)}
+.transport {gap:12px}.play {width:43px;height:43px;flex:0 0 43px;border:0;border-radius:50%;color:var(--accent-ink);background:var(--accent);display:grid;place-items:center}
+.play svg {width:18px;height:18px;fill:currentColor}
+.timeline {flex:1;min-width:0}.timeline input {display:block;width:100%;margin:0;accent-color:var(--accent);cursor:pointer;height:16px}
+.timing {display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:10px;color:var(--ink-2);margin-top:2px}
+.time {font-size:10px;white-space:nowrap}
+#playcap:not(:empty) {font-size:12px;color:var(--warn);padding-top:5px}
+.who {font-size:10px;color:var(--ink-3);margin-top:9px}
+h2,h3 {font-family:var(--f-display);letter-spacing:-.025em;line-height:1.22;font-weight:600}
+.shelfhead h2 {font-size:17px;margin:0}.switch {display:flex;align-items:center;gap:6px;font-size:11px;border:0;background:transparent;padding:5px 0}
+.track {width:24px;height:14px;position:relative;border-radius:9px;background:var(--ink-3)}.track:after {content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--panel)}
+.switch[aria-checked="true"] .track {background:var(--ok)}.switch[aria-checked="true"] .track:after {left:12px}.switch:disabled {opacity:.58}
+.switch:disabled .track {background:var(--ink-3)}
+.shelf {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;margin:12px 0 9px}
+.tok {display:grid;justify-items:center;gap:4px;font-size:10px;color:var(--ink-2);border:none;background:none;padding:0}
+.disc {display:grid;place-items:center;width:100%;max-width:49px;height:39px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.disc svg {height:30px;width:30px}
+.tok:hover .disc,.tok[aria-pressed="true"] .disc {border-color:var(--accent)}
+.tok[aria-pressed="true"] .disc {box-shadow:inset 0 0 0 1px var(--accent)}
+.heard,.cap {font-size:12px;color:var(--ink-2);line-height:1.45}.heard q {color:var(--ink)}.heard .wer {margin-left:5px;font-size:11px}
+.eventcard {padding-top:14px;border-top:1px solid var(--line)}
+.eventcard .shelfhead {align-items:center}.eventcard select {max-width:48%;background:var(--bg);border:0;border-bottom:1px solid var(--line);padding:3px 0;font-size:11px}
+.eventvalues {margin:10px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.eventvalues div {border-left:1px solid var(--line);padding-left:9px}
+.eventvalues dt {font-size:10px;color:var(--ink-2)}.eventvalues dd {margin:1px 0 0;font:500 15px/1.3 var(--f-mono);font-variant-numeric:tabular-nums}
+.score {grid-area:score;min-width:0;border-top:1px solid var(--line);padding-top:18px;margin-top:2px;scroll-margin-top:18px}
+.scorehead {gap:9px 19px;flex-wrap:wrap;justify-content:space-between}.scorehead h2 {font-size:24px;margin:0}
+.plan {gap:8px;font:11px var(--f-mono);color:var(--ink-2);flex-wrap:wrap}.plan .arrow {color:var(--accent)}
+.scorebox {position:relative;overflow-x:auto;border-block:1px solid var(--line-2);background:var(--panel);margin-top:12px}
+.scorebox canvas {display:block;min-width:560px;width:100%;height:330px;cursor:crosshair}
+.tip {position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font:11px/1.4 var(--f-mono);padding:6px 8px;border-radius:5px;z-index:3}
+.scorefoot {display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-top:9px}
+footer {border-top:1px solid var(--line);padding:15px 0 25px;color:var(--ink-3);font-size:10px}
+footer p {margin:0}
+@media(max-width:980px) and (min-width:761px) {.bench {grid-template-columns:minmax(0,1.28fr) minmax(290px,1fr);gap:16px}.tl {left:9px}.tr {right:9px}.flat{width:103px}.seg button {padding:6px 8px}}
+@media(max-width:760px) {
+ .wrap {padding:0 15px}.top {min-height:51px}.brand h1 {font-size:19px}
+ .bench {grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "rack" "score";padding-top:18px;gap:14px}
+ .stage {min-height:0;height:clamp(330px,95vw,490px);border-radius:12px}.tl,.tr {top:9px}.tl {left:8px}.tr {right:8px}
+ .flat {width:clamp(90px,25%,145px);left:8px;bottom:8px}.flat canvas {margin-top:16px}.flat .eyebrow {font-size:7px;left:6px;top:7px}
+ .joints {font-size:8px;gap:0 5px;right:5px;bottom:6px}
+ .chip,.seg button {font-size:10px}.seg button {padding:5px 8px}.chip {min-height:26px;padding:4px 7px}#reset-btn{width:27px;font-size:17px}
+ .rack {gap:13px}.player-card,.loadcard {padding-top:13px}.say {font-size:26px;margin:10px 0}
+ .shelf {max-width:460px}.score {padding-top:13px}.scorehead h2 {font-size:21px}
+}
+.embed .top,.embed footer{display:none}.embed .bench{padding-top:6px}
+@media(min-width:761px){.embed .stage{height:620px;min-height:0}}
+@media(prefers-reduced-motion:reduce) {html{scroll-behavior:auto}}
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<nav class="top" aria-label="Pages"><div class="w">
-  <b>Differentiable Vocal Tract Dynamics</b>
-  <a href="../">Project page</a><a href="../#samples">Samples</a><a href="#gestural-score">Gestural score</a>
-</div></nav>
-
-<div class="w">
-<header>
-  <h1>Interactive demo</h1>
-  <p class="lead">Hear a recording and watch the tongue, lips and jaw that our model predicts for it. The gestural score below shows the timed gestures that drive them. Put a load on the articulators to hear the speech the model makes under that load, with the controller switched on or off.</p>
-  <p class="note">The clips were made with an earlier version of the model than the numbers in the paper.</p>
-</header>
-
-<main class="bench">
-  <div>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><img src="../favicon.svg" alt=""><h1>Differentiable Vocal Tract Dynamics</h1></div>
+    <nav aria-label="Jump to"><a href="../">Project page</a> · <a href="#gesture-score">Gestural score ↓</a></nav>
+  </header>
+  <main class="bench">
     <div class="stage" id="stage">
-      <canvas id="xray" aria-label="Side view of the vocal tract: tongue, lips and jaw as the model predicts them"></canvas>
-      <div class="lbl">Side view · vocal tract</div>
-      <div class="loadtag" id="loadtag" hidden></div>
-      <div class="legend" aria-hidden="true"><span><i style="background:var(--c-tb)"></i>Tongue body</span><span><i style="background:var(--c-tt)"></i>Tongue tip</span><span><i style="background:var(--c-jaw)"></i>Jaw</span><span><i style="background:var(--c-lips)"></i>Lips</span></div>
-    </div>
-  </div>
-
-  <aside class="rack" aria-label="Playback and loads">
-    <section class="card" aria-label="Listen">
-      <div class="row">
-        <div class="tabs" role="group" aria-label="Recording type">
-          <button type="button" id="t-speech" aria-pressed="true">Speech</button>
-          <button type="button" id="t-song" aria-pressed="false">Singing</button>
+      <canvas class="gl" id="gl" aria-label="The robot head in 3D. Drag to turn it."></canvas>
+      <div class="tags" id="tags"></div>
+      <div class="tl">
+        <div class="seg" role="group" aria-label="View">
+          <button type="button" id="v-face" aria-pressed="true">Face</button>
+          <button type="button" id="v-xray" aria-pressed="false">X-ray</button>
+          <button type="button" id="v-mech" aria-pressed="false">Mechanism</button>
         </div>
-        <label class="pick"><span id="clip-no" aria-hidden="true">Sentence 1 of 8</span><span aria-hidden="true">▾</span><select id="clips" aria-label="Choose a recording"></select></label>
       </div>
-      <p class="say" id="say"></p>
-      <div class="transport">
-        <button type="button" class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M7 4.5v15l13-7.5z"/></svg></button>
-        <div class="timeline"><input id="scrub" type="range" min="0" max="1" step=".01" value="0" aria-label="Playback position"><div class="timing"><span id="voicecap" aria-live="polite">Original recording</span><span class="mono" id="time"></span></div></div>
+      <div class="tr">
+        <button type="button" class="chip" id="flat-btn" aria-pressed="true" aria-controls="flat" title="Show or hide the vocal tract in the lower left">Cutaway</button>
+        <button type="button" class="chip" id="reset-btn" title="Reset camera" aria-label="Reset camera">↺</button>
       </div>
-      <div id="playcap" role="status"></div><div class="who" id="who"></div>
-    </section>
-    <section class="card" id="loadcard" aria-labelledby="load-heading">
-      <div class="row"><h2 id="load-heading">Load the articulators</h2>
-        <button type="button" class="switch" id="reflex" role="switch" aria-checked="true" disabled><span class="track"></span>Controller</button></div>
-      <div class="shelf" id="shelf" role="group" aria-label="Loads"></div>
-      <div class="heard" id="heard" aria-live="polite">Choose a load to hear our synthesized voice.</div>
-      <p class="help">Every load clip decodes the same packet. With the controller on, it moves the free articulators so the constrictions still reach their targets under the load; off, only the springs act. Choose the load again to go back to the recording.</p>
-    </section>
-  </aside>
-</main>
+      <div class="hint gone" id="hint"></div>
+      <div class="flat" id="flat"><canvas id="flatc" width="500" height="500" aria-label="Live side view of the tongue, lips and jaw"></canvas><div class="eyebrow">X-ray · vocal tract</div></div>
+      <div class="joints" id="joints" aria-label="Joint readout">
+        <span>J1 yaw</span><b id="j1">0.0°</b><span>J2 pitch</span><b id="j2">0.0°</b><span>J3·J4 eyes</span><b id="j34">0° 0°</b><span class="j5">J5 jaw</span><b id="j5" class="j5">0.0°</b>
+      </div>
+      <div class="explode" id="explode" hidden><label for="explode-r">Assembled</label><input type="range" id="explode-r" min="0" max="1" step="0.01" value="0"><span>Parts P1–P7</span></div>
+      <div class="loading" id="loading">Building the head…</div>
+    </div>
 
-<section class="score" id="gestural-score" aria-labelledby="score-title">
-  <div class="row"><h2 id="score-title">Gestural score</h2><div class="plan">Recording<b>→</b>gestures per organ<b>→</b>articulator motion<b>→</b>speech</div></div>
-  <div class="scorebox" id="scorebox"><canvas id="score" aria-label="Timed gestures per organ, with the articulator traces. Click or drag to seek."></canvas><div class="tip" id="tip" hidden></div></div>
-  <div class="scorefoot"><span id="scoremeta" class="mono"></span><span>Each box is one gesture: its organ, phone, onset, offset and degree (shading). Lines: lip opening, tongue tip height, tongue body height and jaw height. Under a load, the dashed line is the unloaded motion.</span></div>
-</section>
+    <aside class="rack" aria-label="Playback and loads">
+      <section class="player-card" aria-label="Listen">
+        <div class="player-head">
+          <div class="tabs" role="group" aria-label="Recording type">
+            <button type="button" id="t-speech" aria-pressed="true">Speech</button>
+            <button type="button" id="t-song" aria-pressed="false">Singing</button>
+          </div>
+          <label class="clip-picker"><span id="clip-no" class="clip-no" aria-hidden="true">Sentence 01 / 08</span><span class="chevron" aria-hidden="true">▾</span><select id="clips" aria-label="Choose a recording"></select></label>
+        </div>
+        <p class="say" id="say"></p>
+        <div class="transport">
+          <button type="button" class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M7 4.5v15l13-7.5z"/></svg></button>
+          <div class="timeline"><input id="scrub" type="range" min="0" max="1" step=".01" value="0" aria-label="Playback position"><div class="timing"><span id="voicecap" aria-live="polite">Original recording</span><span class="time" id="time"></span></div></div>
+        </div>
+        <div id="playcap" role="status"></div><div class="who" id="who"></div>
+      </section>
+      <section class="loadcard" id="loadcard" aria-labelledby="load-heading">
+        <div class="shelfhead"><h2 id="load-heading">Load the articulators</h2>
+          <button type="button" class="switch" id="reflex" role="switch" aria-checked="true" disabled><span class="track"></span>Reflexes</button></div>
+        <div class="shelf" id="shelf" role="group" aria-label="Loads"></div>
+        <div class="heard" id="heard" aria-live="polite">Choose a load to hear our synthesized voice.</div>
+      </section>
+      <section class="eventcard" aria-labelledby="event-heading">
+        <div class="shelfhead"><h2 id="event-heading">Events</h2>
+          <select id="event-type" aria-label="Inspect an event"><option value="j5Events">J5 · Jaw</option><option value="nodEvents">J2 · Nod</option><option value="gazeEvents">J3/J4 · Gaze</option></select></div>
+        <dl class="eventvalues"><div><dt>Target</dt><dd id="evt-target">—</dd></div><div><dt>Onset</dt><dd id="evt-onset">—</dd></div><div><dt>Duration</dt><dd id="evt-duration">—</dd></div></dl>
+      </section>
+    </aside>
+    <section class="score" id="gesture-score" aria-labelledby="score-title">
+      <div class="scorehead"><h2 id="score-title">Gestural score</h2><div class="plan" aria-label="Model pipeline"><span>Recording</span><span class="arrow">→</span><span>Tract gestures (DMP)</span><span class="arrow">→</span><span>Articulators</span></div></div>
+      <div class="scorebox" id="scorebox"><canvas id="score" aria-label="Timed articulator gestures and joint cues. Use the playback position slider to seek."></canvas><div class="tip" id="tip" hidden></div></div>
+      <div class="scorefoot"><span id="scoremeta" class="mono cap"></span><span class="cap">J5 follows mouth opening. Beat nods and gaze use rule-based cues on the same timeline.</span></div>
+    </section>
+  </main>
+  <footer id="credits">
+    <p>LibriTTS-R and VocalSet (CC BY 4.0) · body fitted to MNGU0</p>
+  </footer>
 </div>
 
-<footer><div class="w">Speech from LibriTTS-R and singing from VocalSet (both CC BY 4.0). The side view is a schematic drawing around six EMA sensor positions; the body model is fitted to MNGU0.</div></footer>
-
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=dvtd1"></script>
 </body>
 </html>
