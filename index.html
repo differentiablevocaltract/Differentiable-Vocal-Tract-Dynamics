@@ -146,7 +146,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--ink2);fo
 <body>
 <nav class="top" aria-label="Sections"><div class="w">
   <b>Differentiable Vocal Tract Dynamics</b>
-  <a href="#demo">Demo</a><a href="#samples">Samples</a><a href="#method">Method</a><a href="#results">Results</a><a href="#codecs">Codecs</a><a href="#uses" class="opt">Uses</a><a href="#bibtex">BibTeX</a>
+  <a href="#samples">Samples</a><a href="#demo">Demo</a><a href="#method">Method</a><a href="#results">Results</a><a href="#codecs">Codecs</a><a href="#uses" class="opt">Uses</a><a href="#bibtex">BibTeX</a>
 </div></nav>
 
 <header class="w">
@@ -174,27 +174,27 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--ink2);fo
   <p class="tldr">Speech is produced by a vocal tract that turns a few gestural commands into continuous movement. We make those dynamics differentiable, so the commands of any recording can be inferred from its sound. The result is a speech representation that is sparse, interpretable, and strong at very low bit rates.</p>
 </header>
 
-<section class="band tint" id="demo"><div class="w">
-  <h2>Interactive demo</h2>
-  <p class="lead">Play a test sentence or a sung clip and watch the head speak it. Put a load on the jaw or lips to hear our model speak under it. <a href="demo/" target="_blank" rel="noopener">Open full screen ↗</a></p>
-  <iframe id="demoframe" src="demo/" title="Interactive demo" loading="lazy" allow="autoplay" style="display:block;width:100%;height:1150px;border:1px solid var(--line);border-radius:14px;background:var(--bg)"></iframe>
-  <p style="margin-top:10px;font-size:13px;color:var(--ink2)">The demo runs an earlier version of the model than the paper's tables.</p>
-</div></section>
-<script>{const f=document.getElementById('demoframe');f.addEventListener('load',()=>{try{const d=f.contentDocument;if(!d)return;const fit=()=>{f.style.height=Math.max(600,d.documentElement.scrollHeight+4)+'px'};fit();new ResizeObserver(fit).observe(d.body)}catch(e){}})}</script>
-
 <section class="band" id="abstract"><div class="w">
   <h2>Abstract</h2>
   <p class="abs">Speech representation learning has largely followed the token-based paradigm of language modeling. Complementing this paradigm, we show that the structure of speech production itself can serve as the basis of a speech representation. We propose <i>Differentiable Vocal Tract Dynamics</i>, a differentiable form of the human vocal tract that models speech as a sparse sequence of gestural commands executed by vocal-tract dynamics. Speech is represented through a neural damped spring system, in which a few spring parameters per phone carry the key information and the continuous movement is computed by the underlying ODE. The dynamics are shared by all utterances and are fully differentiable, so the gestural commands of any utterance are inferred directly from speech. Our framework outperforms existing articulatory systems, both data-driven and rule-based, and is competitive with mainstream neural codecs. It further provides an explicit model of the capability that arises from structure, identified in speech as the forces that drive the springs.</p>
 </div></section>
 
 <section class="band tint" id="samples"><div class="w">
-  <h2>Compare: ours against codecs at matching rates</h2>
+  <h2>Listen: ours against codecs at matching rates</h2>
   <p class="lead">Each sentence is from the held-out test set, spoken by a speaker never seen in training. Rows are grouped by bit rate; the figure beside each is the system's WER over all 9,900 sentences. Headphones help.</p>
   <div class="chips" id="chips" role="group" aria-label="Choose a sentence"></div>
   <p class="transcript" id="tx"></p>
   <div id="audio"></div>
   <p style="margin-top:14px;font-size:13px;color:var(--ink2)">How the sentences were chosen, before listening: test sentences of 4 to 9 s that every system decoded and that the original, our architecture and our + residual configuration all transcribe without a word error; shuffled with a fixed seed, one per speaker, four female and four male. All clips are loudness-matched, mono 16 kHz.</p>
 </div></section>
+
+<section class="band" id="demo"><div class="w">
+  <h2>Interactive demo</h2>
+  <p class="lead">Play a test sentence or a sung clip and watch the head speak it. Put a load on the jaw or lips to hear our model speak under it. <a href="demo/" target="_blank" rel="noopener">Open full screen ↗</a></p>
+  <iframe id="demoframe" src="demo/" title="Interactive demo" loading="lazy" allow="autoplay" style="display:block;width:100%;height:1150px;border:1px solid var(--line);border-radius:14px;background:var(--bg)"></iframe>
+  <p style="margin-top:10px;font-size:13px;color:var(--ink2)">The demo runs an earlier version of the model than the paper's tables.</p>
+</div></section>
+<script>{const f=document.getElementById('demoframe');f.addEventListener('load',()=>{try{const d=f.contentDocument;if(!d)return;const fit=()=>{f.style.height=Math.max(600,d.documentElement.scrollHeight+4)+'px'};fit();new ResizeObserver(fit).observe(d.body)}catch(e){}})}</script>
 
 <section class="band" id="method"><div class="w">
   <h2>Speech as a sparse motor program</h2>
